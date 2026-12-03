@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Project Manager
+Comment=Xestor e lanzador de proxectos
+Exec=@EXEC@ %U
+Icon=@ICON@
+Terminal=false
+Categories=Development;
+StartupNotify=true
+StartupWMClass=project-manager

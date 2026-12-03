@@ -1,0 +1,9 @@
+name: project-manager-tools
+channels:
+  - conda-forge
+dependencies:
+  # Só ferramentas de build. GTK/WebKit veñen do sistema (apt) para que o
+  # binario e o .deb usen as mesmas librarías que o Ubuntu/Kubuntu de destino.
+  - rust=1.100
+  - nodejs=22
+  - pnpm=12

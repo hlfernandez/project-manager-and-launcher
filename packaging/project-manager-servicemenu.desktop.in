@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Service
+X-KDE-ServiceTypes=KonqPopupMenu/Plugin
+MimeType=inode/directory;
+Actions=addToProjectManager;
+X-KDE-Priority=TopLevel
+
+[Desktop Action addToProjectManager]
+Name=Engadir a Project Manager
+Icon=@ICON@
+Exec=@EXEC@ --add %f

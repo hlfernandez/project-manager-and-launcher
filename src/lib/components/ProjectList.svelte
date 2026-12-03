@@ -1,0 +1,64 @@
+<script lang="ts">
+  import type { Project } from "../types";
+  import { formatRelative } from "../utils";
+
+  interface Props {
+    projects: Project[];
+    selectedId: number | null;
+    onSelect: (id: number) => void;
+    onLaunch: (slug: string) => void;
+  }
+
+  let { projects, selectedId, onSelect, onLaunch }: Props = $props();
+</script>
+
+<div class="project-list" role="listbox" aria-label="Lista de proxectos">
+  {#each projects as project (project.id)}
+    <button
+      class="project-row"
+      class:selected={project.id === selectedId}
+      class:missing={!project.exists}
+      role="option"
+      aria-selected={project.id === selectedId}
+      onclick={() => onSelect(project.id)}
+      ondblclick={() => onLaunch(project.defaultActionSlug ?? "opencode")}
+    >
+      <span class="tech-badge tech-{project.tech ?? "none"}">
+        {project.tech ?? (project.kind === "folder" ? "dir" : "git")}
+      </span>
+
+      <span class="row-main">
+        <span class="row-title">
+          <span class="row-name">{project.name}</span>
+          {#if project.favorite}
+            <span class="row-star" aria-label="Favorito">★</span>
+          {/if}
+          {#if !project.exists}
+            <span class="missing-label">missing</span>
+          {/if}
+        </span>
+        <span class="row-path">{project.displayPath}</span>
+      </span>
+
+      <span class="row-meta">
+        {#if project.git?.branch}
+          <span class="branch-badge" title="Rama actual">{project.git.branch}</span>
+        {/if}
+        {#each project.tags.slice(0, 2) as tag (tag)}
+          <span class="tag-chip">{tag}</span>
+        {/each}
+        {#if project.tags.length > 2}
+          <span class="tag-chip">+{project.tags.length - 2}</span>
+        {/if}
+        <span class="row-time">{formatRelative(project.lastOpenedAt)}</span>
+        {#if !project.exists}
+          <span class="status-dot missing" title="Ruta inexistente"></span>
+        {:else if (project.git?.dirtyCount ?? 0) > 0}
+          <span class="status-dot dirty" title={`${project.git?.dirtyCount} cambios`}></span>
+        {:else if project.kind !== "folder"}
+          <span class="status-dot clean" title="Sen cambios"></span>
+        {/if}
+      </span>
+    </button>
+  {/each}
+</div>
