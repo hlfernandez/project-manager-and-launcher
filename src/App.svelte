@@ -140,9 +140,15 @@
     if (!selected) return;
     const project = selected;
     try {
-      await api.launchProject(project.id, slug);
+      const result = await api.launchProject(project.id, slug);
       const label = actions.find((action) => action.slug === slug)?.label ?? slug;
-      toast = `${label}: ${project.name}`;
+      if (slug === "opencode") {
+        toast = result.opencodeSession
+          ? `Continuando sesión de OpenCode: ${project.name}`
+          : `Nova sesión de OpenCode: ${project.name}`;
+      } else {
+        toast = `${label}: ${project.name}`;
+      }
       await load();
     } catch (err) {
       error = errorMessage(err);

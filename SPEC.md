@@ -46,7 +46,9 @@ Todo é local. Non hai telemetría, contas nin chamadas de rede.
 ## 3. Non obxectivos do MVP
 
 - Visor de diffs propio. Os diffs veranse en VS Code, `lazygit` ou ferramenta externa.
-- Xestión de sesións de OpenCode, worktrees ou SDK de OpenCode. Só se lanza o TUI.
+- Xestión avanzada de sesións de OpenCode, worktrees ou SDK de OpenCode. A
+  acción OpenCode só retoma automaticamente a sesión máis recente do directorio
+  ou abre unha nova.
 - Operacións Git destructivas ou avanzadas (merge, rebase, push, fetch masivo).
 - Sincronización entre máquinas.
 - Workspaces ou lanzamento múltiple de varios proxectos á vez.
@@ -258,7 +260,7 @@ VALUES
     ('vscode',   'VS Code',             'direct',   '["code","-n","{path}"]', '["code"]',     1, 10),
     ('dolphin',  'Dolphin',             'direct',   '["dolphin","{path}"]',   '["dolphin"]',  1, 20),
     ('terminal', 'Terminal',            'terminal', '[]',                     '[]',           1, 30),
-    ('opencode', 'Terminal + OpenCode', 'terminal', '["opencode"]',           '["opencode"]', 1, 40);
+    ('opencode', 'OpenCode',             'terminal', '["opencode"]',           '["opencode"]', 1, 40);
 
 CREATE TABLE projects (
     id                  INTEGER PRIMARY KEY,
@@ -498,13 +500,14 @@ O resumo Git é **cache**: se falla, gárdase `error` e a UI amosa “sen datos�
 ```json
 {
   "slug": "opencode",
-  "label": "Terminal + OpenCode",
+  "label": "OpenCode",
   "kind": "terminal",
   "argv": ["opencode"],
   "requires": ["opencode"],
   "enabled": true,
   "builtin": true,
-  "sort_order": 40
+  "sort_order": 40,
+  "session_mode": "latest_session"
 }
 ```
 
@@ -530,7 +533,13 @@ Placeholders substituídos literalmente en cada elemento de `argv` (nunca nunha 
 | `vscode` | VS Code | direct | `code -n {path}` | `code` |
 | `dolphin` | Dolphin | direct | `dolphin {path}` | `dolphin` |
 | `terminal` | Terminal | terminal | *(baleiro)* | terminal |
-| `opencode` | Terminal + OpenCode | terminal | `opencode` | `opencode` |
+| `opencode` | OpenCode | terminal | `opencode` (ou `opencode --continue`) | `opencode` |
+
+- Se `session_mode = "latest_session"`, antes de lanzar consúltase
+  `opencode session list --format json` no directorio do proxecto e, se hai
+  sesións dese directorio, engádese `--continue`. Emprégase `--continue` e non
+  `--session <id>` porque Konsole interpreta `--session` como opción propia
+  despois de `-e`.
 
 - `code -n` abre ventá nova. Quen prefira reutilizar ventá pode editar a acción.
 - `dolphin {path}` abre a carpeta; se Dolphin xa está aberto, decide el.

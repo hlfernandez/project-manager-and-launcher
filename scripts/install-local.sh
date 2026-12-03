@@ -20,6 +20,14 @@ fi
 
 install -Dm755 "$BIN" "$HOME/.local/bin/project-manager"
 
+# Se hai unha instancia antiga aberta, péchaa para que a próxima apertura use
+# o binario recentemente instalado (a instancia única conserva o código vello).
+if pgrep -x project-manager >/dev/null 2>&1; then
+  echo "Pechando a instancia anterior de Project Manager..."
+  pkill -x project-manager >/dev/null 2>&1 || true
+  sleep 1
+fi
+
 "$ROOT/scripts/install-kde-integration.sh"
 
 cat <<EOF

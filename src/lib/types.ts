@@ -20,6 +20,7 @@ export interface ActionView {
   enabled: boolean;
   builtin: boolean;
   sortOrder: number;
+  sessionMode: "none" | "latest_session";
   available: boolean;
   reason: string | null;
 }
@@ -47,6 +48,7 @@ export interface Project {
 export interface LaunchResult {
   pid: number | null;
   argv: string[];
+  opencodeSession: string | null;
 }
 
 export interface ScanSummary {

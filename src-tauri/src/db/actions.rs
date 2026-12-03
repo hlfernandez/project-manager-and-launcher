@@ -17,12 +17,13 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<ActionRow> {
         enabled: row.get::<_, i64>(6)? != 0,
         builtin: row.get::<_, i64>(7)? != 0,
         sort_order: row.get(8)?,
+        session_mode: row.get(9)?,
     })
 }
 
 pub fn list_rows(connection: &Connection) -> Result<Vec<ActionRow>, AppError> {
     let mut statement = connection.prepare(
-        "SELECT id, slug, label, kind, argv_json, requires_json, enabled, builtin, sort_order
+        "SELECT id, slug, label, kind, argv_json, requires_json, enabled, builtin, sort_order, session_mode
          FROM actions
          ORDER BY sort_order, label",
     )?;
@@ -38,7 +39,7 @@ pub fn list_rows(connection: &Connection) -> Result<Vec<ActionRow>, AppError> {
 
 pub fn get_row(connection: &Connection, slug: &str) -> Result<ActionRow, AppError> {
     let mut statement = connection.prepare(
-        "SELECT id, slug, label, kind, argv_json, requires_json, enabled, builtin, sort_order
+        "SELECT id, slug, label, kind, argv_json, requires_json, enabled, builtin, sort_order, session_mode
          FROM actions
          WHERE slug = ?1",
     )?;
@@ -75,6 +76,7 @@ pub fn to_view(action: &ActionRow, environment: &EnvironmentInfo) -> ActionView 
         enabled: action.enabled,
         builtin: action.builtin,
         sort_order: action.sort_order,
+        session_mode: action.session_mode.clone(),
         available: reasons.is_empty(),
         reason: if reasons.is_empty() {
             None

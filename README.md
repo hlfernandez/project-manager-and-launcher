@@ -8,7 +8,7 @@ favoritos, arquivado) e ábreas en:
 - VS Code
 - Dolphin
 - Terminal na carpeta do proxecto
-- Terminal con OpenCode aberto na carpeta do proxecto
+- OpenCode na carpeta do proxecto (retoma a última sesión se existe)
 
 O deseño completo está en [SPEC.md](./SPEC.md).
 
@@ -22,6 +22,7 @@ Scaffold funcional de Tauri 2 + Svelte 5 + SQLite:
 - Escaneo de repos Git e carpetas con marcadores de tecnoloxía.
 - Probe Git: rama, dirty, ahead/behind e último commit.
 - Lanzador con `argv` arrays, detección de terminal e `PATH` do shell de login.
+- OpenCode retoma automaticamente a última sesión do directorio, se existe.
 - UI Svelte con barra lateral, lista, detalle e atallos de teclado.
 - Empaquetado `.deb`, build con Docker e instalación local.
 
@@ -120,6 +121,12 @@ Isto instala:
 ~/.local/share/icons/hicolor/scalable/apps/project-manager.svg
 ```
 
+O instalador pecha automaticamente calquera instancia anterior de Project
+Manager para que a próxima apertura use o binario novo.
+
+Ao lanzar **OpenCode**, a app mostra un aviso indicando se continúa a sesión
+máis recente ou se abre unha nova.
+
 Tamén aparece **Project Manager** no menú de KDE. Se `~/.local/bin` non está no
 `PATH`, usa:
 
@@ -188,7 +195,9 @@ kbuildsycoca5 --noincremental
 ## Probas manuais recomendadas
 
 - Engadir unha carpeta e escanear `~/opt/git`.
-- Abrir con VS Code, Dolphin, Terminal e Terminal + OpenCode.
+- Abrir con VS Code, Dolphin, Terminal e OpenCode.
+- OpenCode continúa automaticamente a sesión máis recente do proxecto se
+  existe; se non hai ningunha, abre unha sesión nova.
 - Verificar que o directorio de traballo é o do proxecto.
 - Tags, notas, favorito, arquivar e borrar metadatos.
 - Borrar metadatos **non** debe borrar ficheiros.
@@ -223,6 +232,13 @@ kbuildsycoca5 --noincremental
   proceso, o do shell de login e directorios coñecidos como `~/.opencode/bin`,
   `~/.local/bin`, `~/.cargo/bin` e `~/.bun/bin`. Se aínda non aparece, comproba
   `command -v opencode` e reinicia a app.
+- **VS Code non atopa `conda`:** a app pasa o seu `PATH` aumentado aos procesos
+  que lanza, incluíndo Miniconda/Anaconda. Se VS Code xa estaba aberto, pecha
+  todas as súas ventás e volve abrilo desde Project Manager; o proceso antigo
+  conserva o entorno anterior.
+- **OpenCode abre un terminal baleiro:** Konsole interpreta `--session` como
+  opción propia despois de `-e`; a app usa `--continue`, que si chega ao
+  comando.
 - **Logs:** executar desde terminal con `RUST_LOG=debug`.
 
 ## Estrutura

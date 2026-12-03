@@ -27,6 +27,7 @@ pub struct ActionRow {
     pub enabled: bool,
     pub builtin: bool,
     pub sort_order: i64,
+    pub session_mode: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -40,6 +41,7 @@ pub struct ActionView {
     pub enabled: bool,
     pub builtin: bool,
     pub sort_order: i64,
+    pub session_mode: String,
     pub available: bool,
     pub reason: Option<String>,
 }
@@ -71,6 +73,7 @@ pub struct ProjectView {
 pub struct LaunchResult {
     pub pid: Option<u32>,
     pub argv: Vec<String>,
+    pub opencode_session: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]

@@ -101,9 +101,41 @@ fn build_search_path(login_path: &str) -> String {
         }
     }
 
-    if let Some(home) = home {
-        for relative in [".local/bin", ".opencode/bin", ".cargo/bin", ".bun/bin", "bin"] {
+    if let Some(home) = home.as_deref() {
+        for relative in [
+            ".local/bin",
+            ".opencode/bin",
+            ".cargo/bin",
+            ".bun/bin",
+            "bin",
+        ] {
             entries.push(format!("{home}/{relative}"));
+        }
+
+        // Conda/Miniforge/Mamba instalados no home do usuario. Só se engaden
+        // se existen, para non encher o PATH de VS Code con rutas mortas.
+        for base in ["miniconda3", "anaconda3", "miniforge3", "mambaforge"] {
+            for subdirectory in ["bin", "condabin"] {
+                let candidate = format!("{home}/{base}/{subdirectory}");
+                if Path::new(&candidate).is_dir() {
+                    entries.push(candidate);
+                }
+            }
+        }
+    }
+
+    if let Ok(prefix) = env::var("CONDA_PREFIX") {
+        for subdirectory in ["bin", "condabin"] {
+            let candidate = format!("{prefix}/{subdirectory}");
+            if Path::new(&candidate).is_dir() {
+                entries.push(candidate);
+            }
+        }
+    }
+
+    for candidate in ["/opt/conda/bin", "/opt/conda/condabin"] {
+        if Path::new(candidate).is_dir() {
+            entries.push(candidate.to_string());
         }
     }
 
@@ -208,6 +240,17 @@ mod tests {
         let unique: HashSet<&str> = entries.iter().copied().collect();
 
         assert_eq!(entries.len(), unique.len());
+    }
+
+    #[test]
+    fn search_path_includes_existing_conda_directories() {
+        let path = build_search_path("/usr/bin:/bin");
+        if let Ok(home) = env::var("HOME") {
+            let conda = format!("{home}/miniconda3/condabin");
+            if Path::new(&conda).is_dir() {
+                assert!(path.contains(&conda));
+            }
+        }
     }
 
     #[test]

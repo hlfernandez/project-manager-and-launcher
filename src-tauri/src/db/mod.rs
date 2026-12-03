@@ -49,7 +49,13 @@ fn migrate(connection: &Connection) -> Result<(), AppError> {
         |row| row.get(0),
     )?;
 
-    let migrations: &[(i64, &str)] = &[(1, include_str!("../../migrations/0001_init.sql"))];
+    let migrations: &[(i64, &str)] = &[
+        (1, include_str!("../../migrations/0001_init.sql")),
+        (
+            2,
+            include_str!("../../migrations/0002_action_session_mode.sql"),
+        ),
+    ];
 
     for (version, sql) in migrations {
         if *version <= current {
@@ -90,7 +96,17 @@ mod tests {
             .unwrap();
 
         assert_eq!(actions, 4);
-        assert_eq!(migrations, 1);
+        assert_eq!(migrations, 2);
+
+        let (label, session_mode): (String, String) = connection
+            .query_row(
+                "SELECT label, session_mode FROM actions WHERE slug = 'opencode'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(label, "OpenCode");
+        assert_eq!(session_mode, "latest_session");
 
         drop(connection);
         drop(database);
