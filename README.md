@@ -1,4 +1,6 @@
-# Project Manager
+# Project Manager and Launcher
+
+**Galego** · [English](README.en.md)
 
 Xestor e lanzador local de proxectos para Linux/KDE.
 
@@ -277,3 +279,9 @@ packaging/           templates .desktop, service menu e icona
   refresco.
 - Conda e Docker son alternativas de build; non fan falta os dous.
 - O obxectivo de distribución é `.deb`; AppImage queda fóra desta entrega.
+
+## Autoría e licenza
+
+- Autor: **Hugo López Fernández**.
+- Licenza: [MIT](./LICENSE).
+- Creado con **OpenCodeV2 + DeepSeek V4.1 Flash 1017**.
