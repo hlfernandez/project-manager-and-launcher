@@ -14,6 +14,10 @@ favorites, archived state) and opens them in:
 
 The complete design is in [SPEC.md](./SPEC.md).
 
+## Screenshot
+
+![Project Manager showing the catalog, detail panel and configurable tabs](docs/screenshot.png)
+
 ## Current status
 
 Functional Tauri 2 + Svelte 5 + SQLite scaffold:
@@ -270,6 +274,7 @@ docker/              Docker build file
 environment.yml      Native build tools (Rust/Node/pnpm)
 scripts/             Docker build, native build, run, local/deb install, KDE
 dist/                Local artifacts (ignored by git)
+docs/                Documentation screenshots
 src/                 Svelte 5 UI
 src-tauri/src/       Rust backend, SQLite and launcher
 src-tauri/migrations SQLite schema

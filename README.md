@@ -14,6 +14,10 @@ favoritos, arquivado) e ábreas en:
 
 O deseño completo está en [SPEC.md](./SPEC.md).
 
+## Captura
+
+![Project Manager co catálogo, o panel de detalle e as pestanas configurables](docs/screenshot.png)
+
 ## Estado actual
 
 Scaffold funcional de Tauri 2 + Svelte 5 + SQLite:
@@ -265,6 +269,7 @@ docker/              Dockerfile de build
 environment.yml      Ferramentas de build nativa (Rust/Node/pnpm)
 scripts/             build Docker, build nativa, run, install local/deb, KDE
 dist/                Artefactos locais (ignorado por git)
+docs/                Capturas para a documentación
 src/                 UI Svelte 5
 src-tauri/src/       backend Rust, SQLite e lanzador
 src-tauri/migrations esquema SQLite
