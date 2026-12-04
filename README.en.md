@@ -16,7 +16,7 @@ The complete design is in [SPEC.md](./SPEC.md).
 
 ## Screenshot
 
-![Project Manager showing the catalog, detail panel and configurable tabs](docs/screenshot.png)
+![Project Manager in English: catalog, detail panel and configurable tabs](docs/screenshot-en.png)
 
 ## Current status
 

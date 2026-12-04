@@ -16,7 +16,7 @@ O deseño completo está en [SPEC.md](./SPEC.md).
 
 ## Captura
 
-![Project Manager co catálogo, o panel de detalle e as pestanas configurables](docs/screenshot.png)
+![Project Manager en galego: catálogo, panel de detalle e pestanas configurables](docs/screenshot-gl.png)
 
 ## Estado actual
 
