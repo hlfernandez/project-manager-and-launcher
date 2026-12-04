@@ -345,6 +345,9 @@ INSERT INTO settings (key, value) VALUES
     ('probe_ttl_secs',      '300'),
     ('ui.sort',             'last_opened'),
     ('ui.show_archived',    'false'),
+    ('ui.tabs.hidden',      '[]'),
+    ('ui.tabs.order',       '["all","favorites","recent","git","folders","dirty","missing","archived"]'),
+    ('ui.tabs.custom',      '[]'),
     ('confirm_archive',     'true'),
     ('login_path',          '');
 ```
@@ -680,14 +683,15 @@ Se xa hai unha instancia, o plugin de instancia única recibe os args, executa a
 ┌──────────────────────────────────────────────────────────────┐
 │ Busca…                    [Actualizar] [Engadir] [Axustes]   │
 ├──────────────┬───────────────────────────────┬───────────────┤
-│ Todos        │  ★ rexistro                   │ Detalle       │
-│ Favoritos    │    ~/opt/git/rexistro         │ Nome          │
-│ Recientes    │    [python] [comida]  main ●  │ Ruta          │
-│ Git          │                               │ Tags          │
-│ Carpetas     │  ★ colonoStats                │ Notas         │
-│ Con cambios  │    ~/opt/git/colonoStats      │ Accións       │
-│ Missing      │    [rust]  main ●             │ Git           │
-│ Etiquetas    │                               │               │
+│ Catálogo ⚙   │  ★ rexistro                   │ Detalle       │
+│ Todos        │    ~/opt/git/rexistro         │ Nome          │
+│ Favoritos    │    [python] [comida]  main ●  │ Ruta          │
+│ Recientes    │                               │ Tags          │
+│ Git          │  ★ colonoStats                │ Notas         │
+│ Carpetas     │    ~/opt/git/colonoStats      │ Accións       │
+│ Con cambios  │    [rust]  main ●             │ Git           │
+│ Missing      │                               │               │
+│ # Python     │                               │               │
 │ Arquivados   │                               │               │
 ├──────────────┴───────────────────────────────┴───────────────┤
 │ 30 proxectos · 26 Git · 4 carpetas · Último escaneo hai 2 min│
@@ -735,6 +739,16 @@ Se xa hai unha instancia, o plugin de instancia única recibe os args, executa a
 - `Ctrl+F` ou `/` enfoca a busca; `Esc` límpaa.
 - Resultados ordenados por relevancia; sen busca, pola orde elixida.
 - Opcións de orde: nome, último acceso, último commit, engadido.
+- Configuración do catálogo (⚙ ou `Ctrl+,`):
+  - Amosar/agochar e reordenar as pestanas fixas.
+  - «Todos» é obrigatoria e sempre a primeira.
+  - Crear pestanas personalizadas a partir de tags existentes, con varias tags
+    e modo «calquera» (OR) ou «todas» (AND).
+  - As pestanas personalizadas só contan proxectos activos; os archivados só
+    aparecen na pestana «Arquivados».
+  - Se a pestana activa se agocha ou se borra, volve a «Todos».
+- A configuración persístese en `settings` (`ui.tabs.hidden`,
+  `ui.tabs.order`, `ui.tabs.custom`) e aplícase ao reiniciar.
 
 ### 11.5. Teclado
 
@@ -744,6 +758,7 @@ Se xa hai unha instancia, o plugin de instancia única recibe os args, executa a
 | `Ctrl+F` / `/` | Buscar |
 | `Ctrl+N` | Engadir proxecto |
 | `Ctrl+R` | Actualizar estado |
+| `Ctrl+,` | Configurar catálogo |
 | `↑` / `↓`, `j` / `k` | Navegar |
 | `Enter` | Acción por defecto |
 | `1`..`4` | VS Code / Dolphin / Terminal / OpenCode |
@@ -795,6 +810,42 @@ Búsqueda fuzzy sobre etiquetas e alias.
 - Filas cun rol accesible e etiquetas para os puntos de estado.
 - Tooltips con atallos.
 - Non depender só da cor: os estados levan texto/icona.
+
+### 11.10. Configuración de pestanas
+
+O botón ⚙ do título «Catálogo» abre un diálogo modal. Tamén se abre con
+`Ctrl+,`; `Esc` ou o botón «Cancelar» péchano sen gardar.
+
+**Pestanas fixas**
+
+- Lista ordenable con checkbox de visibilidade.
+- «Todos» sempre visible, sempre a primeira e non reordenable.
+- As frechas ↑/↓ cambian a orde relativa.
+- As pestanas agochadas seguen na configuración para poder reactivalas.
+
+**Pestanas personalizadas**
+
+- Fórmula: `{ id, label, tags[], match: "any" | "all" }`.
+- `id` é estable e xerado pola UI (`custom:<uuid>`).
+- `label` é único (comparación sen distinguir maiúsculas).
+- Debe ter polo menos unha tag.
+- As tags compáranse normalizadas (sen diacríticos e sen distinguir
+  maiúsculas), pero gárdase a grafía orixinal.
+- As pestanas personalizadas engádense despois das fixas e tamén se poden
+  reordenar.
+- Se unha tag deixa de existir, a pestana queda baleira; non é un erro.
+
+**Persistencia**
+
+```text
+ui.tabs.hidden  JSON array de ids fixos agochados
+ui.tabs.order   JSON array coa orde dos ids fixos
+ui.tabs.custom  JSON array de pestanas personalizadas
+```
+
+Os valores ausentes, corruptos ou con ids descoñecidos normalízanse aos
+valores por defecto sen romper a UI. Non require migración de BD: as claves
+créanse ao gardar a primeira vez.
 
 ---
 
@@ -926,7 +977,7 @@ path = ""                # baleiro = ruta XDG por defecto
 theme = "system"         # system | light | dark
 ```
 
-As configuracións normais (terminal, accións, orde, etc.) viven na BD e edítanse na UI. Isto evita dúas fontes de verdade.
+As configuracións normais (terminal, accións, orde, pestanas do catálogo, etc.) viven na BD e edítanse na UI. Isto evita dúas fontes de verdade.
 
 ---
 

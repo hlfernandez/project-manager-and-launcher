@@ -1,39 +1,37 @@
 <script lang="ts">
   import type { Project } from "../types";
-  import { isRecent } from "../utils";
+  import { countTab, visibleTabs, type TabsConfig } from "../tabs";
 
   interface Props {
     projects: Project[];
     filter: string;
+    tabs: TabsConfig;
     onFilter: (filter: string) => void;
+    onOpenSettings: () => void;
   }
 
-  let { projects, filter, onFilter }: Props = $props();
+  let { projects, filter, tabs, onFilter, onOpenSettings }: Props = $props();
 
-  type Item = {
-    id: string;
-    label: string;
-    count: number;
-  };
-
-  const items = $derived.by(() => {
-    const active = projects.filter((project) => !project.archived);
-    const rows: Item[] = [
-      { id: "all", label: "Todos", count: active.length },
-      { id: "favorites", label: "Favoritos", count: active.filter((project) => project.favorite).length },
-      { id: "recent", label: "Recientes", count: active.filter((project) => isRecent(project.lastOpenedAt)).length },
-      { id: "git", label: "Git", count: active.filter((project) => project.kind !== "folder").length },
-      { id: "folders", label: "Carpetas", count: active.filter((project) => project.kind === "folder").length },
-      { id: "dirty", label: "Con cambios", count: active.filter((project) => (project.git?.dirtyCount ?? 0) > 0).length },
-      { id: "missing", label: "Missing", count: active.filter((project) => !project.exists).length },
-      { id: "archived", label: "Arquivados", count: projects.filter((project) => project.archived).length },
-    ];
-    return rows;
-  });
+  const items = $derived(
+    visibleTabs(tabs).map((tab) => ({
+      ...tab,
+      count: countTab(projects, tab.id, tabs),
+    })),
+  );
 </script>
 
 <aside class="sidebar">
-  <div class="sidebar-title">Catálogo</div>
+  <div class="sidebar-head">
+    <div class="sidebar-title">Catálogo</div>
+    <button
+      class="icon-button sidebar-settings"
+      onclick={onOpenSettings}
+      title="Configurar catálogo (Ctrl+,)"
+      aria-label="Configurar catálogo"
+    >
+      ⚙
+    </button>
+  </div>
   <nav class="sidebar-nav" aria-label="Filtros">
     {#each items as item (item.id)}
       <button
@@ -41,8 +39,14 @@
         class:active={filter === item.id}
         onclick={() => onFilter(item.id)}
         aria-current={filter === item.id ? "page" : undefined}
+        title={item.custom && item.tags?.length ? `Tags: ${item.tags.join(", ")}` : undefined}
       >
-        <span>{item.label}</span>
+        <span class="sidebar-label">
+          {#if item.custom}
+            <span class="sidebar-custom-mark" aria-hidden="true">#</span>
+          {/if}
+          {item.label}
+        </span>
         <span class="sidebar-count">{item.count}</span>
       </button>
     {/each}
@@ -54,5 +58,6 @@
     <p><kbd>1</kbd>–<kbd>4</kbd> accións</p>
     <p><kbd>Ctrl</kbd>+<kbd>N</kbd> engadir</p>
     <p><kbd>Ctrl</kbd>+<kbd>R</kbd> actualizar</p>
+    <p><kbd>Ctrl</kbd>+<kbd>,</kbd> axustes</p>
   </div>
 </aside>

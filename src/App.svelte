@@ -6,9 +6,19 @@
   import ProjectList from "./lib/components/ProjectList.svelte";
   import DetailPanel from "./lib/components/DetailPanel.svelte";
   import EmptyState from "./lib/components/EmptyState.svelte";
+  import CatalogSettings from "./lib/components/CatalogSettings.svelte";
   import { api } from "./lib/api";
   import type { ActionView, Project } from "./lib/types";
-  import { errorMessage, isRecent, normalize } from "./lib/utils";
+  import { errorMessage, normalize } from "./lib/utils";
+  import {
+    DEFAULT_TABS,
+    matchesTab,
+    normalizeTabsConfig,
+    parseTabsConfig,
+    serializeTabsConfig,
+    visibleTabs,
+    type TabsConfig,
+  } from "./lib/tabs";
 
   type ProjectPatch = {
     name: string;
@@ -23,6 +33,8 @@
   let selectedId = $state<number | null>(null);
   let query = $state("");
   let filter = $state("all");
+  let tabsConfig = $state<TabsConfig>(DEFAULT_TABS);
+  let settingsOpen = $state(false);
   let loading = $state(true);
   let busy = $state(false);
   let error = $state<string | null>(null);
@@ -30,35 +42,7 @@
   let searchEl: HTMLInputElement | undefined = $state();
 
   const filtered = $derived.by(() => {
-    let list = projects.slice();
-
-    if (filter !== "archived") {
-      list = list.filter((project) => !project.archived);
-    }
-
-    switch (filter) {
-      case "favorites":
-        list = list.filter((project) => project.favorite);
-        break;
-      case "recent":
-        list = list.filter((project) => isRecent(project.lastOpenedAt));
-        break;
-      case "git":
-        list = list.filter((project) => project.kind !== "folder");
-        break;
-      case "folders":
-        list = list.filter((project) => project.kind === "folder");
-        break;
-      case "dirty":
-        list = list.filter((project) => (project.git?.dirtyCount ?? 0) > 0);
-        break;
-      case "missing":
-        list = list.filter((project) => !project.exists);
-        break;
-      case "archived":
-        list = list.filter((project) => project.archived);
-        break;
-    }
+    let list = projects.filter((project) => matchesTab(project, filter, tabsConfig));
 
     const needle = normalize(query.trim());
     if (needle) {
@@ -80,6 +64,33 @@
   });
 
   const selected = $derived(projects.find((project) => project.id === selectedId) ?? null);
+  const availableTabs = $derived(visibleTabs(tabsConfig));
+
+  async function loadTabs(): Promise<void> {
+    try {
+      const settings = await api.getSettings();
+      tabsConfig = parseTabsConfig(settings);
+    } catch (err) {
+      error = errorMessage(err);
+    }
+  }
+
+  async function saveTabs(next: TabsConfig): Promise<boolean> {
+    const clean = normalizeTabsConfig(next);
+    try {
+      const values = serializeTabsConfig(clean);
+      await Promise.all(
+        Object.entries(values).map(([key, value]) => api.updateSetting(key, value)),
+      );
+      tabsConfig = clean;
+      settingsOpen = false;
+      toast = "Catálogo actualizado";
+      return true;
+    } catch (err) {
+      error = errorMessage(err);
+      return false;
+    }
+  }
 
   async function load(): Promise<void> {
     try {
@@ -229,6 +240,18 @@
       target !== null &&
       (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT");
 
+    if (settingsOpen) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        settingsOpen = false;
+      }
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key === ",") {
+      event.preventDefault();
+      settingsOpen = true;
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === "f") {
       event.preventDefault();
       searchEl?.focus();
@@ -275,6 +298,7 @@
   }
 
   onMount(() => {
+    void loadTabs();
     void load();
     let unlisten: (() => void) | null = null;
     void listen<number>("project://added", () => {
@@ -285,6 +309,12 @@
     return () => {
       unlisten?.();
     };
+  });
+
+  $effect(() => {
+    if (!availableTabs.some((tab) => tab.id === filter)) {
+      filter = availableTabs[0]?.id ?? "all";
+    }
   });
 
   $effect(() => {
@@ -329,7 +359,13 @@
   </header>
 
   <div class="workspace">
-    <Sidebar {projects} {filter} onFilter={(next) => (filter = next)} />
+    <Sidebar
+      {projects}
+      {filter}
+      tabs={tabsConfig}
+      onFilter={(next) => (filter = next)}
+      onOpenSettings={() => (settingsOpen = true)}
+    />
 
     <main class="list-pane" aria-label="Proxectos">
       {#if loading}
@@ -382,6 +418,15 @@
 
   {#if toast}
     <div class="toast" role="status">{toast}</div>
+  {/if}
+
+  {#if settingsOpen}
+    <CatalogSettings
+      config={tabsConfig}
+      {projects}
+      onSave={saveTabs}
+      onClose={() => (settingsOpen = false)}
+    />
   {/if}
 
   {#if error}
