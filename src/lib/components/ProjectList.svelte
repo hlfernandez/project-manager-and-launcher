@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Project } from "../types";
+  import { techBadge, techLabel } from "../tech";
   import { formatRelative } from "../utils";
 
   interface Props {
@@ -14,6 +15,8 @@
 
 <div class="project-list" role="listbox" aria-label="Lista de proxectos">
   {#each projects as project (project.id)}
+    {@const badge = techBadge(project.tech, project.kind)}
+    {@const badgeLabel = techLabel(project.tech, project.kind)}
     <button
       class="project-row"
       class:selected={project.id === selectedId}
@@ -23,8 +26,12 @@
       onclick={() => onSelect(project.id)}
       ondblclick={() => onLaunch(project.defaultActionSlug ?? "opencode")}
     >
-      <span class="tech-badge tech-{project.tech ?? "none"}">
-        {project.tech ?? (project.kind === "folder" ? "dir" : "git")}
+      <span
+        class="tech-badge tech-{project.tech ?? "none"}"
+        title={badgeLabel}
+        aria-label={`Tecnoloxía: ${badgeLabel}`}
+      >
+        {badge}
       </span>
 
       <span class="row-main">

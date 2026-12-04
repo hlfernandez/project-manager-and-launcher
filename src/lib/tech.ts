@@ -1,0 +1,47 @@
+import type { ProjectKind } from "./types";
+
+const TECH_LABELS: Record<string, string> = {
+  python: "Python",
+  rust: "Rust",
+  node: "Node",
+  typescript: "TypeScript",
+  go: "Go",
+  java: "Java",
+  dotnet: ".NET",
+  php: "PHP",
+  ruby: "Ruby",
+  nix: "Nix",
+  git: "Git",
+  dir: "Carpeta",
+  folder: "Carpeta",
+};
+
+const TECH_BADGES: Record<string, string> = {
+  python: "PY",
+  rust: "RS",
+  node: "JS",
+  typescript: "TS",
+  go: "GO",
+  java: "JV",
+  dotnet: ".NET",
+  php: "PHP",
+  ruby: "RB",
+  nix: "NIX",
+  git: "GIT",
+  dir: "DIR",
+  folder: "DIR",
+};
+
+function techKey(tech: string | null, kind: ProjectKind): string {
+  return tech?.trim().toLocaleLowerCase() || (kind === "folder" ? "dir" : "git");
+}
+
+export function techLabel(tech: string | null, kind: ProjectKind): string {
+  const key = techKey(tech, kind);
+  return TECH_LABELS[key] ?? key;
+}
+
+export function techBadge(tech: string | null, kind: ProjectKind): string {
+  const key = techKey(tech, kind);
+  return TECH_BADGES[key] ?? key.slice(0, 4).toUpperCase();
+}

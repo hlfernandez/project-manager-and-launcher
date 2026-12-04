@@ -361,11 +361,14 @@ kbd {
 }
 
 .tech-badge {
-  display: grid;
+  display: flex;
   flex: 0 0 auto;
-  place-items: center;
+  align-items: center;
+  justify-content: center;
   width: 38px;
   height: 38px;
+  padding: 0 3px;
+  overflow: hidden;
   border-radius: 9px;
   background: var(--surface-3);
   color: var(--muted);
@@ -373,7 +376,9 @@ kbd {
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.03em;
+  text-overflow: ellipsis;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .tech-python { background: #e9eef6; color: #31527c; }
