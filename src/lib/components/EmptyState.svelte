@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { t } from "../i18n/index.svelte";
+
   interface Props {
     hasProjects: boolean;
     busy: boolean;
@@ -17,18 +19,17 @@
   </div>
 
   {#if hasProjects}
-    <h2>Non hai resultados</h2>
-    <p>Proba con outro filtro ou limpa a busca.</p>
+    <h2>{t("empty.noResults")}</h2>
+    <p>{t("empty.noResultsHint")}</p>
   {:else}
-    <h2>Comeza o catálogo</h2>
+    <h2>{t("empty.start")}</h2>
     <p>
-      Engade unha carpeta ou escanea <code>~/opt/git</code>. Os proxectos Git
-      detéctanse automaticamente.
+      {t("empty.startHintPrefix")} <code>~/opt/git</code>{t("empty.startHintSuffix")}
     </p>
     <div class="empty-actions">
-      <button class="btn primary" onclick={onAdd}>Engadir carpeta</button>
+      <button class="btn primary" onclick={onAdd}>{t("empty.addFolder")}</button>
       <button class="btn" onclick={onScan} disabled={busy}>
-        {busy ? "Escaneando…" : "Escanear ~/opt/git"}
+        {busy ? t("toolbar.scanning") : t("empty.scan")}
       </button>
     </div>
   {/if}

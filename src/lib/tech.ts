@@ -1,4 +1,5 @@
 import type { ProjectKind } from "./types";
+import { t } from "./i18n/index.svelte";
 
 const TECH_LABELS: Record<string, string> = {
   python: "Python",
@@ -11,9 +12,6 @@ const TECH_LABELS: Record<string, string> = {
   php: "PHP",
   ruby: "Ruby",
   nix: "Nix",
-  git: "Git",
-  dir: "Carpeta",
-  folder: "Carpeta",
 };
 
 const TECH_BADGES: Record<string, string> = {
@@ -38,6 +36,8 @@ function techKey(tech: string | null, kind: ProjectKind): string {
 
 export function techLabel(tech: string | null, kind: ProjectKind): string {
   const key = techKey(tech, kind);
+  if (key === "dir" || key === "folder") return t("tech.folder");
+  if (key === "git") return t("tech.git");
   return TECH_LABELS[key] ?? key;
 }
 

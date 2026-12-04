@@ -27,6 +27,8 @@ Scaffold funcional de Tauri 2 + Svelte 5 + SQLite:
 - Engadir, listar, buscar, filtrar, tags, notas, favoritos e arquivar.
 - Pestanas do catálogo configurables: visibilidade e orde das fixas, e pestanas
   personalizadas por tags con coincidencia «calquera» ou «todas».
+- Interface multilingüe: galego, inglés e idioma do sistema, configurable en
+  Axustes → Xeral.
 - Escaneo de repos Git e carpetas con marcadores de tecnoloxía.
 - Probe Git: rama, dirty, ahead/behind e último commit.
 - Lanzador con `argv` arrays, detección de terminal e `PATH` do shell de login.
@@ -37,18 +39,22 @@ Scaffold funcional de Tauri 2 + Svelte 5 + SQLite:
 O fluxo recomendado é **compilar en Docker** e **executar no host**. Así a app
 usa o VS Code, Dolphin, Konsole e OpenCode do sistema.
 
-## Pestanas do catálogo
+## Axustes e idioma
 
-O botón ⚙ da barra lateral (ou `Ctrl+,`) abre a configuración do catálogo:
+O botón ⚙ da barra lateral (ou `Ctrl+,`) abre o diálogo **Axustes**:
 
-- Amosar/agochar e reordenar as pestanas fixas: Todos, Favoritos, Recientes,
-  Git, Carpetas, Con cambios, Missing e Arquivados. «Todos» está sempre
-  dispoñible.
-- Crear pestanas personalizadas a partir das tags dos proxectos, escollendo se
-  abonda con «calquera» das tags ou se deben estar «todas».
+- **Xeral**: idioma **Galego**, **English** ou **Sistema**. Por defecto
+  emprégase o galego. Coa opción Sistema segue o idioma do sistema cando é
+  galego ou inglés; noutro caso queda en galego.
+- **Catálogo**:
+  - Amosar/agochar e reordenar as pestanas fixas: Todos, Favoritos, Recientes,
+    Git, Carpetas, Con cambios, Missing e Arquivados. «Todos» está sempre
+    dispoñible.
+  - Crear pestanas personalizadas a partir das tags dos proxectos, escollendo se
+    abonda con «calquera» das tags ou se deben estar «todas».
 
-A configuración gárdase na BD local baixo as claves `ui.tabs.hidden`,
-`ui.tabs.order` e `ui.tabs.custom`.
+A configuración gárdase na BD local baixo as claves `ui.locale`,
+`ui.tabs.hidden`, `ui.tabs.order` e `ui.tabs.custom`.
 
 ## Requisitos
 

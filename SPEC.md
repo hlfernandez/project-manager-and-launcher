@@ -345,6 +345,7 @@ INSERT INTO settings (key, value) VALUES
     ('probe_ttl_secs',      '300'),
     ('ui.sort',             'last_opened'),
     ('ui.show_archived',    'false'),
+    ('ui.locale',           'gl'),
     ('ui.tabs.hidden',      '[]'),
     ('ui.tabs.order',       '["all","favorites","recent","git","folders","dirty","missing","archived"]'),
     ('ui.tabs.custom',      '[]'),
@@ -739,7 +740,10 @@ Se xa hai unha instancia, o plugin de instancia única recibe os args, executa a
 - `Ctrl+F` ou `/` enfoca a busca; `Esc` límpaa.
 - Resultados ordenados por relevancia; sen busca, pola orde elixida.
 - Opcións de orde: nome, último acceso, último commit, engadido.
-- Configuración do catálogo (⚙ ou `Ctrl+,`):
+- Idioma (⚙ → Xeral ou `Ctrl+,`): galego, inglés ou idioma do sistema. Por
+  defecto galego; a opción Sistema só acepta galego/inglés e, noutro caso,
+  volve a galego.
+- Configuración do catálogo (⚙ → Catálogo):
   - Amosar/agochar e reordenar as pestanas fixas.
   - «Todos» é obrigatoria e sempre a primeira.
   - Crear pestanas personalizadas a partir de tags existentes, con varias tags
@@ -747,7 +751,7 @@ Se xa hai unha instancia, o plugin de instancia única recibe os args, executa a
   - As pestanas personalizadas só contan proxectos activos; os archivados só
     aparecen na pestana «Arquivados».
   - Se a pestana activa se agocha ou se borra, volve a «Todos».
-- A configuración persístese en `settings` (`ui.tabs.hidden`,
+- A configuración persístese en `settings` (`ui.locale`, `ui.tabs.hidden`,
   `ui.tabs.order`, `ui.tabs.custom`) e aplícase ao reiniciar.
 
 ### 11.5. Teclado
@@ -758,7 +762,7 @@ Se xa hai unha instancia, o plugin de instancia única recibe os args, executa a
 | `Ctrl+F` / `/` | Buscar |
 | `Ctrl+N` | Engadir proxecto |
 | `Ctrl+R` | Actualizar estado |
-| `Ctrl+,` | Configurar catálogo |
+| `Ctrl+,` | Abrir axustes |
 | `↑` / `↓`, `j` / `k` | Navegar |
 | `Enter` | Acción por defecto |
 | `1`..`4` | VS Code / Dolphin / Terminal / OpenCode |
@@ -811,10 +815,18 @@ Búsqueda fuzzy sobre etiquetas e alias.
 - Tooltips con atallos.
 - Non depender só da cor: os estados levan texto/icona.
 
-### 11.10. Configuración de pestanas
+### 11.10. Axustes, idioma e pestanas
 
-O botón ⚙ do título «Catálogo» abre un diálogo modal. Tamén se abre con
+O botón ⚙ do título «Catálogo» abre o diálogo **Axustes**. Tamén se abre con
 `Ctrl+,`; `Esc` ou o botón «Cancelar» péchano sen gardar.
+
+**Xeral**
+
+- Selector de idioma: `gl`, `en` ou `system`.
+- Por defecto `gl`. A opción `system` usa `navigator.language`: se é galego ou
+  inglés aplícao; noutro caso volve a galego.
+- O cambio aplícase ao gardar, sen reiniciar, e actualiza
+  `document.documentElement.lang`.
 
 **Pestanas fixas**
 
@@ -835,9 +847,21 @@ O botón ⚙ do título «Catálogo» abre un diálogo modal. Tamén se abre con
   reordenar.
 - Se unha tag deixa de existir, a pestana queda baleira; non é un erro.
 
+**Traducións**
+
+- Todos os textos estáticos da UI viven en `src/lib/i18n/gl.ts` e
+  `src/lib/i18n/en.ts`, cun conxunto de claves tipado.
+- Soportan interpolación (`{name}`, `{count}`…) e plurais mediante
+  `Intl.PluralRules`.
+- As datas relativas, contadores e etiquetas de tecnoloxía/táboas tamén se
+  localizan.
+- As etiquetas das pestanas personalizadas son texto libre e non se traducen.
+- Fase 2 pendente: localizar as mensaxes de erro estruturadas do backend Rust.
+
 **Persistencia**
 
 ```text
+ui.locale       gl | en | system
 ui.tabs.hidden  JSON array de ids fixos agochados
 ui.tabs.order   JSON array coa orde dos ids fixos
 ui.tabs.custom  JSON array de pestanas personalizadas
@@ -977,7 +1001,7 @@ path = ""                # baleiro = ruta XDG por defecto
 theme = "system"         # system | light | dark
 ```
 
-As configuracións normais (terminal, accións, orde, pestanas do catálogo, etc.) viven na BD e edítanse na UI. Isto evita dúas fontes de verdade.
+As configuracións normais (terminal, accións, orde, idioma, pestanas do catálogo, etc.) viven na BD e edítanse na UI. Isto evita dúas fontes de verdade.
 
 ---
 

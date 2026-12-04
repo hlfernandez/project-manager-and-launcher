@@ -1,6 +1,8 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import type { ActionView, Project } from "../types";
+  import { t, tp } from "../i18n/index.svelte";
+  import { techLabel } from "../tech";
   import { formatRelative, parseTags } from "../utils";
 
   type Patch = {
@@ -30,6 +32,17 @@
   let defaultAction = $state(untrack(() => project.defaultActionSlug ?? ""));
   let saving = $state(false);
   let copied = $state(false);
+
+  function kindLabel(kind: Project["kind"]): string {
+    switch (kind) {
+      case "git":
+        return t("detail.kind.git");
+      case "git-bare":
+        return t("detail.kind.gitBare");
+      case "folder":
+        return t("detail.kind.folder");
+    }
+  }
 
   async function save(): Promise<void> {
     if (saving) return;
@@ -65,14 +78,14 @@
   }
 </script>
 
-<aside class="detail-panel" aria-label="Detalle do proxecto">
+<aside class="detail-panel" aria-label={t("detail.aria")}>
   <div class="detail-head">
     <button
       class="favorite-button"
       class:active={favorite}
       onclick={toggleFavorite}
-      aria-label={favorite ? "Quitar dos favoritos" : "Engadir aos favoritos"}
-      title={favorite ? "Quitar dos favoritos" : "Engadir aos favoritos"}
+      aria-label={favorite ? t("detail.removeFavorite") : t("detail.addFavorite")}
+      title={favorite ? t("detail.removeFavorite") : t("detail.addFavorite")}
     >
       ★
     </button>
@@ -80,9 +93,9 @@
       class="name-input"
       bind:value={name}
       onblur={() => void save()}
-      aria-label="Nome do proxecto"
+      aria-label={t("detail.projectName")}
     />
-    <button class="icon-button" onclick={onRefresh} title="Actualizar estado" aria-label="Actualizar estado">
+    <button class="icon-button" onclick={onRefresh} title={t("detail.refresh")} aria-label={t("detail.refresh")}>
       ↻
     </button>
   </div>
@@ -90,25 +103,25 @@
   <div class="path-row">
     <code class="path-code" title={project.path}>{project.displayPath}</code>
     <button class="mini-button" onclick={() => void copyPath()}>
-      {copied ? "copiado" : "copiar"}
+      {copied ? t("detail.copied") : t("detail.copy")}
     </button>
   </div>
 
   <div class="detail-badges">
-    <span class="pill">{project.kind}</span>
+    <span class="pill">{kindLabel(project.kind)}</span>
     {#if project.tech}
-      <span class="pill">{project.tech}</span>
+      <span class="pill">{techLabel(project.tech, project.kind)}</span>
     {/if}
     {#if project.git?.branch}
       <span class="pill accent">{project.git.branch}</span>
     {/if}
     {#if !project.exists}
-      <span class="pill danger">ruta inexistente</span>
+      <span class="pill danger">{t("detail.pathMissing")}</span>
     {/if}
   </div>
 
   <section class="detail-section">
-    <h3>Accións</h3>
+    <h3>{t("detail.actions")}</h3>
     <div class="action-grid">
       {#each actions as action (action.slug)}
         <button
@@ -119,17 +132,19 @@
           onclick={() => onLaunch(action.slug)}
         >
           <span class="action-label">{action.label}</span>
-          <span class="action-kind">{action.kind === "terminal" ? "terminal" : "app"}</span>
+          <span class="action-kind">
+            {action.kind === "terminal" ? t("detail.actionKindTerminal") : t("detail.actionKindApp")}
+          </span>
         </button>
       {/each}
     </div>
-    <label class="field-label" for="default-action">Acción por defecto</label>
+    <label class="field-label" for="default-action">{t("detail.defaultAction")}</label>
     <select
       id="default-action"
       bind:value={defaultAction}
       onchange={() => void save()}
     >
-      <option value="">Usar a acción global</option>
+      <option value="">{t("detail.useGlobalAction")}</option>
       {#each actions as action (action.slug)}
         <option value={action.slug}>{action.label}</option>
       {/each}
@@ -137,18 +152,18 @@
   </section>
 
   <section class="detail-section">
-    <h3>Git</h3>
+    <h3>{t("detail.git")}</h3>
     {#if project.kind === "folder"}
-      <p class="muted">Esta carpeta non é un repositorio Git.</p>
+      <p class="muted">{t("detail.notGit")}</p>
     {:else if project.git}
       <dl class="git-grid">
-        <dt>Rama</dt>
+        <dt>{t("detail.branch")}</dt>
         <dd>{project.git.branch ?? "—"}</dd>
-        <dt>Cambios</dt>
+        <dt>{t("detail.changes")}</dt>
         <dd class:dirty-value={project.git.dirtyCount > 0}>{project.git.dirtyCount}</dd>
-        <dt>Ahead / behind</dt>
+        <dt>{t("detail.aheadBehind")}</dt>
         <dd>{project.git.ahead} / {project.git.behind}</dd>
-        <dt>Último commit</dt>
+        <dt>{t("detail.lastCommit")}</dt>
         <dd title={project.git.lastCommitSubject ?? ""}>
           {project.git.lastCommitSubject ?? "—"}
           {#if project.git.lastCommitAt}
@@ -160,32 +175,32 @@
         <p class="danger-text">{project.git.error}</p>
       {/if}
     {:else}
-      <p class="muted">Sen datos de Git.</p>
+      <p class="muted">{t("detail.noGitData")}</p>
     {/if}
     {#if project.remoteUrl}
       <div class="remote-row">
-        <span class="field-label">Remote</span>
+        <span class="field-label">{t("detail.remote")}</span>
         <code>{project.remoteUrl}</code>
       </div>
     {/if}
   </section>
 
   <section class="detail-section">
-    <h3>Notas</h3>
+    <h3>{t("detail.notes")}</h3>
     <textarea
       bind:value={notes}
       onblur={() => void save()}
       rows="5"
-      placeholder="Notas persoais deste proxecto…"
-      aria-label="Notas do proxecto"
+      placeholder={t("detail.notesPlaceholder")}
+      aria-label={t("detail.notesLabel")}
     ></textarea>
 
-    <label class="field-label" for="project-tags">Tags</label>
+    <label class="field-label" for="project-tags">{t("detail.tags")}</label>
     <input
       id="project-tags"
       bind:value={tagsText}
       onblur={() => void save()}
-      placeholder="python, docencia, web"
+      placeholder={t("detail.tagsPlaceholder")}
     />
     {#if project.tags.length > 0}
       <div class="tag-list">
@@ -197,18 +212,18 @@
   </section>
 
   <section class="detail-section danger-zone">
-    <h3>Zona perigosa</h3>
+    <h3>{t("detail.dangerZone")}</h3>
     <div class="danger-actions">
       <button class="btn" onclick={onArchive}>
-        {project.archived ? "Desarquivar" : "Arquivar"}
+        {project.archived ? t("detail.unarchive") : t("detail.archive")}
       </button>
-      <button class="btn danger" onclick={onDelete}>Borrar metadatos</button>
+      <button class="btn danger" onclick={onDelete}>{t("detail.deleteMetadata")}</button>
     </div>
-    <p class="muted small">Borrar metadatos non borra a carpeta nin os ficheiros.</p>
+    <p class="muted small">{t("detail.deleteWarning")}</p>
   </section>
 
   <div class="detail-foot">
-    <span>Aberto {project.openCount} veces</span>
+    <span>{tp("detail.opened", project.openCount)}</span>
     <span>{formatRelative(project.lastOpenedAt)}</span>
   </div>
 </aside>

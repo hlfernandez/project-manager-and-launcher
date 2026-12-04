@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import type { Project } from "../types";
+  import { t, type LocalePreference } from "../i18n/index.svelte";
   import {
     FIXED_TABS,
     allProjectTags,
@@ -14,18 +15,20 @@
 
   interface Props {
     config: TabsConfig;
+    locale: LocalePreference;
     projects: Project[];
-    onSave: (config: TabsConfig) => Promise<boolean>;
+    onSave: (payload: { locale: LocalePreference; tabs: TabsConfig }) => Promise<boolean>;
     onClose: () => void;
   }
 
-  let { config, projects, onSave, onClose }: Props = $props();
+  let { config, locale, projects, onSave, onClose }: Props = $props();
 
   let hidden = $state<FixedTabId[]>(untrack(() => [...config.hidden]));
   let order = $state<FixedTabId[]>(untrack(() => [...config.order]));
   let custom = $state<CustomTab[]>(
     untrack(() => config.custom.map((tab) => ({ ...tab, tags: [...tab.tags] }))),
   );
+  let localeChoice = $state<LocalePreference>(untrack(() => locale));
 
   let editingId = $state<string | null>(null);
   let formLabel = $state("");
@@ -88,16 +91,16 @@
     const label = formLabel.trim();
     const tags = parseTags(formTags);
     if (!label) {
-      formError = "Indica un nome para a pestana.";
+      formError = t("settings.errorName");
       return;
     }
     if (tags.length === 0) {
-      formError = "Elixe polo menos unha tag.";
+      formError = t("settings.errorTags");
       return;
     }
     const key = normalize(label);
     if (custom.some((tab) => tab.id !== editingId && normalize(tab.label) === key)) {
-      formError = "Xa existe unha pestana con ese nome.";
+      formError = t("settings.errorDuplicate");
       return;
     }
 
@@ -112,7 +115,7 @@
   }
 
   function removeCustom(tab: CustomTab): void {
-    if (!confirm(`Borrar a pestana "${tab.label}"?`)) return;
+    if (!confirm(t("settings.confirmDelete", { label: tab.label }))) return;
     custom = custom.filter((item) => item.id !== tab.id);
     if (editingId === tab.id) resetForm();
   }
@@ -128,12 +131,12 @@
   async function save(): Promise<void> {
     if (saving) return;
     if (editingId) {
-      formError = "Garda ou cancela a edición da pestana antes de pechar.";
+      formError = t("settings.errorEditing");
       return;
     }
     saving = true;
     try {
-      await onSave({ hidden, order, custom });
+      await onSave({ locale: localeChoice, tabs: { hidden, order, custom } });
     } finally {
       saving = false;
     }
@@ -147,48 +150,65 @@
     if (event.target === event.currentTarget) onClose();
   }}
 >
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="catalog-settings-title">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <header class="modal-head">
-      <h2 id="catalog-settings-title">Configurar catálogo</h2>
-      <button class="icon-button" onclick={onClose} aria-label="Pechar" title="Pechar">×</button>
+      <h2 id="settings-title">{t("settings.title")}</h2>
+      <button
+        class="icon-button"
+        onclick={onClose}
+        aria-label={t("settings.close")}
+        title={t("settings.close")}
+      >×</button>
     </header>
 
     <div class="modal-body">
       <section class="modal-section">
-        <h3>Pestanas fixas</h3>
-        <p class="modal-hint">
-          Elixe cales se amosan e a súa orde. «Todos» está sempre dispoñible.
-        </p>
+        <h3>{t("settings.general")}</h3>
+        <label class="form-row">
+          <span>{t("settings.language")}</span>
+          <select bind:value={localeChoice}>
+            <option value="gl">{t("settings.language.gl")}</option>
+            <option value="en">{t("settings.language.en")}</option>
+            <option value="system">{t("settings.language.system")}</option>
+          </select>
+        </label>
+        <p class="modal-hint">{t("settings.languageHint")}</p>
+      </section>
+
+      <section class="modal-section">
+        <h3>{t("settings.fixedTabs")}</h3>
+        <p class="modal-hint">{t("settings.fixedHint")}</p>
         <div class="fixed-tab-list">
           {#each order as id, index (id)}
             {@const definition = FIXED_TABS.find((tab) => tab.id === id)}
             {#if definition}
+              {@const label = t(definition.labelKey)}
               <div class="fixed-tab-row">
                 <input
                   type="checkbox"
                   checked={id === "all" || isVisible(id)}
                   disabled={id === "all"}
                   onchange={(event) => toggleFixed(id, event.currentTarget.checked)}
-                  aria-label={`Amosar ${definition.label}`}
+                  aria-label={t("settings.showTab", { label })}
                 />
-                <span class="fixed-tab-name">{definition.label}</span>
+                <span class="fixed-tab-name">{label}</span>
                 {#if id === "all"}
-                  <span class="match-badge">fixa</span>
+                  <span class="match-badge">{t("settings.fixed")}</span>
                 {:else}
                   <span class="order-buttons">
                     <button
                       class="order-button"
                       onclick={() => moveFixed(index, -1)}
                       disabled={index <= 1}
-                      aria-label={`Subir ${definition.label}`}
-                      title="Subir"
+                      aria-label={t("settings.moveUpTab", { label })}
+                      title={t("settings.moveUpTab", { label })}
                     >↑</button>
                     <button
                       class="order-button"
                       onclick={() => moveFixed(index, 1)}
                       disabled={index === 0 || index === order.length - 1}
-                      aria-label={`Baixar ${definition.label}`}
-                      title="Baixar"
+                      aria-label={t("settings.moveDownTab", { label })}
+                      title={t("settings.moveDownTab", { label })}
                     >↓</button>
                   </span>
                 {/if}
@@ -199,10 +219,8 @@
       </section>
 
       <section class="modal-section">
-        <h3>Pestanas personalizadas</h3>
-        <p class="modal-hint">
-          Crea pestanas a partir das tags dos proxectos. Só se amosan proxectos activos.
-        </p>
+        <h3>{t("settings.customTabs")}</h3>
+        <p class="modal-hint">{t("settings.customHint")}</p>
 
         {#if custom.length > 0}
           <div class="custom-tab-list">
@@ -215,7 +233,7 @@
                       <span class="tag-chip">{tag}</span>
                     {/each}
                     <span class="match-badge">
-                      {tab.match === "all" ? "todas" : "calquera"}
+                      {tab.match === "all" ? t("settings.matchAll") : t("settings.matchAny")}
                     </span>
                   </div>
                 </div>
@@ -224,38 +242,38 @@
                     class="order-button"
                     onclick={() => moveCustom(index, -1)}
                     disabled={index === 0}
-                    aria-label={`Subir ${tab.label}`}
-                    title="Subir"
+                    aria-label={t("settings.moveUpTab", { label: tab.label })}
+                    title={t("settings.moveUpTab", { label: tab.label })}
                   >↑</button>
                   <button
                     class="order-button"
                     onclick={() => moveCustom(index, 1)}
                     disabled={index === custom.length - 1}
-                    aria-label={`Baixar ${tab.label}`}
-                    title="Baixar"
+                    aria-label={t("settings.moveDownTab", { label: tab.label })}
+                    title={t("settings.moveDownTab", { label: tab.label })}
                   >↓</button>
                 </span>
-                <button class="mini-button" onclick={() => editCustom(tab)}>editar</button>
-                <button class="mini-button" onclick={() => removeCustom(tab)}>borrar</button>
+                <button class="mini-button" onclick={() => editCustom(tab)}>{t("common.edit")}</button>
+                <button class="mini-button" onclick={() => removeCustom(tab)}>{t("common.delete")}</button>
               </div>
             {/each}
           </div>
         {:else}
-          <p class="muted small">Aínda non hai pestanas personalizadas.</p>
+          <p class="muted small">{t("settings.noCustom")}</p>
         {/if}
 
         <div class="custom-form">
-          <h4>{editingId ? "Editar pestana" : "Nova pestana"}</h4>
+          <h4>{editingId ? t("settings.editTab") : t("settings.newTab")}</h4>
           <label class="form-row">
-            <span>Nome</span>
-            <input bind:value={formLabel} placeholder="Ex.: Python web" />
+            <span>{t("settings.name")}</span>
+            <input bind:value={formLabel} placeholder={t("settings.namePlaceholder")} />
           </label>
           <label class="form-row">
-            <span>Tags (separadas por comas)</span>
-            <input bind:value={formTags} placeholder="python, web" />
+            <span>{t("settings.tags")}</span>
+            <input bind:value={formTags} placeholder={t("settings.tagsPlaceholder")} />
           </label>
           {#if allTags.length > 0}
-            <div class="tag-suggestions" aria-label="Tags existentes">
+            <div class="tag-suggestions" aria-label={t("settings.existingTags")}>
               {#each allTags as tag (tag)}
                 <button
                   type="button"
@@ -270,10 +288,10 @@
             </div>
           {/if}
           <label class="form-row">
-            <span>Coincidencia</span>
+            <span>{t("settings.match")}</span>
             <select bind:value={formMatch}>
-              <option value="any">Calquera das tags</option>
-              <option value="all">Todas as tags</option>
+              <option value="any">{t("settings.matchAnyOption")}</option>
+              <option value="all">{t("settings.matchAllOption")}</option>
             </select>
           </label>
           {#if formError}
@@ -281,10 +299,10 @@
           {/if}
           <div class="form-actions">
             <button class="btn primary" onclick={submitCustom}>
-              {editingId ? "Gardar pestana" : "Engadir pestana"}
+              {editingId ? t("settings.saveTab") : t("settings.addTab")}
             </button>
             {#if editingId}
-              <button class="btn" onclick={resetForm}>Cancelar edición</button>
+              <button class="btn" onclick={resetForm}>{t("settings.cancelEdit")}</button>
             {/if}
           </div>
         </div>
@@ -292,10 +310,10 @@
     </div>
 
     <footer class="modal-foot">
-      <span class="muted small">Os cambios gárdanse na base de datos local.</span>
-      <button class="btn" onclick={onClose} disabled={saving}>Cancelar</button>
+      <span class="muted small">{t("settings.footerHint")}</span>
+      <button class="btn" onclick={onClose} disabled={saving}>{t("settings.cancel")}</button>
       <button class="btn primary" onclick={() => void save()} disabled={saving}>
-        {saving ? "Gardando…" : "Gardar"}
+        {saving ? t("settings.saving") : t("settings.save")}
       </button>
     </footer>
   </div>

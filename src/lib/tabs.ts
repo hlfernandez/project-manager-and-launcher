@@ -1,4 +1,6 @@
 import type { Project } from "./types";
+import type { MessageKey } from "./i18n/gl";
+import { currentLocale } from "./i18n/index.svelte";
 import { isRecent, normalize } from "./utils";
 
 export type FixedTabId =
@@ -28,7 +30,8 @@ export interface TabsConfig {
 
 export interface TabDefinition {
   id: string;
-  label: string;
+  label?: string;
+  labelKey?: MessageKey;
   custom: boolean;
   tags?: string[];
   match?: TagMatch;
@@ -36,18 +39,18 @@ export interface TabDefinition {
 
 interface FixedTabDefinition {
   id: FixedTabId;
-  label: string;
+  labelKey: MessageKey;
 }
 
 export const FIXED_TABS: FixedTabDefinition[] = [
-  { id: "all", label: "Todos" },
-  { id: "favorites", label: "Favoritos" },
-  { id: "recent", label: "Recientes" },
-  { id: "git", label: "Git" },
-  { id: "folders", label: "Carpetas" },
-  { id: "dirty", label: "Con cambios" },
-  { id: "missing", label: "Missing" },
-  { id: "archived", label: "Arquivados" },
+  { id: "all", labelKey: "tabs.all" },
+  { id: "favorites", labelKey: "tabs.favorites" },
+  { id: "recent", labelKey: "tabs.recent" },
+  { id: "git", labelKey: "tabs.git" },
+  { id: "folders", labelKey: "tabs.folders" },
+  { id: "dirty", labelKey: "tabs.dirty" },
+  { id: "missing", labelKey: "tabs.missing" },
+  { id: "archived", labelKey: "tabs.archived" },
 ];
 
 export const DEFAULT_ORDER: FixedTabId[] = FIXED_TABS.map((tab) => tab.id);
@@ -168,7 +171,7 @@ export function visibleTabs(config: TabsConfig): TabDefinition[] {
   return [
     ...orderedFixedTabs(config).map((tab) => ({
       id: tab.id,
-      label: tab.label,
+      labelKey: tab.labelKey,
       custom: false,
     })),
     ...config.custom.map((tab) => ({
@@ -229,7 +232,7 @@ export function allProjectTags(projects: Project[]): string[] {
       if (key && !byKey.has(key)) byKey.set(key, trimmed);
     }
   }
-  return [...byKey.values()].sort((a, b) => a.localeCompare(b, "gl"));
+  return [...byKey.values()].sort((a, b) => a.localeCompare(b, currentLocale()));
 }
 
 export function newCustomTabId(): string {

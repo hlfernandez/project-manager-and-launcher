@@ -6,10 +6,18 @@
   import ProjectList from "./lib/components/ProjectList.svelte";
   import DetailPanel from "./lib/components/DetailPanel.svelte";
   import EmptyState from "./lib/components/EmptyState.svelte";
-  import CatalogSettings from "./lib/components/CatalogSettings.svelte";
+  import SettingsDialog from "./lib/components/SettingsDialog.svelte";
   import { api } from "./lib/api";
   import type { ActionView, Project } from "./lib/types";
   import { errorMessage, normalize } from "./lib/utils";
+  import {
+    applyLocale,
+    currentLocalePreference,
+    parseLocalePreference,
+    t,
+    tp,
+    type LocalePreference,
+  } from "./lib/i18n/index.svelte";
   import {
     DEFAULT_TABS,
     matchesTab,
@@ -66,25 +74,33 @@
   const selected = $derived(projects.find((project) => project.id === selectedId) ?? null);
   const availableTabs = $derived(visibleTabs(tabsConfig));
 
-  async function loadTabs(): Promise<void> {
+  async function loadPreferences(): Promise<void> {
     try {
       const settings = await api.getSettings();
+      applyLocale(parseLocalePreference(settings["ui.locale"]));
       tabsConfig = parseTabsConfig(settings);
     } catch (err) {
       error = errorMessage(err);
     }
   }
 
-  async function saveTabs(next: TabsConfig): Promise<boolean> {
-    const clean = normalizeTabsConfig(next);
+  async function saveSettings(payload: {
+    locale: LocalePreference;
+    tabs: TabsConfig;
+  }): Promise<boolean> {
+    const clean = normalizeTabsConfig(payload.tabs);
     try {
-      const values = serializeTabsConfig(clean);
+      const values = {
+        ...serializeTabsConfig(clean),
+        "ui.locale": payload.locale,
+      };
       await Promise.all(
         Object.entries(values).map(([key, value]) => api.updateSetting(key, value)),
       );
       tabsConfig = clean;
+      applyLocale(payload.locale);
       settingsOpen = false;
-      toast = "Catálogo actualizado";
+      toast = t("toast.settingsSaved");
       return true;
     } catch (err) {
       error = errorMessage(err);
@@ -116,14 +132,14 @@
       const picked = await open({
         directory: true,
         multiple: false,
-        title: "Engadir proxecto",
+        title: t("dialog.addProject"),
       });
       if (typeof picked !== "string") return;
       busy = true;
       const project = await api.addProject(picked);
       selectedId = project.id;
       await load();
-      toast = `Engadido: ${project.name}`;
+      toast = t("toast.projectAdded", { name: project.name });
     } catch (err) {
       error = errorMessage(err);
     } finally {
@@ -136,9 +152,12 @@
     try {
       const summary = await api.scanRoots(null, 3);
       await load();
-      toast = `Escaneo rematado: ${summary.found} novos, ${summary.updated} actualizados`;
+      toast = t("toast.scanFinished", {
+        found: summary.found,
+        updated: summary.updated,
+      });
       if (summary.errors.length > 0) {
-        error = `${summary.errors.length} erro(s) durante o escaneo`;
+        error = tp("toast.scanErrors", summary.errors.length);
       }
     } catch (err) {
       error = errorMessage(err);
@@ -155,8 +174,8 @@
       const label = actions.find((action) => action.slug === slug)?.label ?? slug;
       if (slug === "opencode") {
         toast = result.opencodeSession
-          ? `Continuando sesión de OpenCode: ${project.name}`
-          : `Nova sesión de OpenCode: ${project.name}`;
+          ? t("toast.opencodeContinue", { name: project.name })
+          : t("toast.opencodeNew", { name: project.name });
       } else {
         toast = `${label}: ${project.name}`;
       }
@@ -179,7 +198,7 @@
       });
       await api.setProjectTags(id, patch.tags);
       await load();
-      toast = "Proxecto actualizado";
+      toast = t("toast.projectUpdated");
     } catch (err) {
       error = errorMessage(err);
     }
@@ -188,11 +207,14 @@
   async function archiveCurrent(): Promise<void> {
     if (!selected) return;
     const next = !selected.archived;
-    const verb = next ? "Arquivar" : "Desarquivar";
-    if (!confirm(`${verb} "${selected.name}"?`)) return;
+    const message = next
+      ? t("confirm.archive", { name: selected.name })
+      : t("confirm.unarchive", { name: selected.name });
+    if (!confirm(message)) return;
     try {
       await api.archiveProject(selected.id, next);
       await load();
+      const verb = next ? t("detail.archive") : t("detail.unarchive");
       toast = `${verb}: ${selected.name}`;
     } catch (err) {
       error = errorMessage(err);
@@ -201,7 +223,7 @@
 
   async function deleteCurrent(): Promise<void> {
     if (!selected) return;
-    if (!confirm(`Borrar os metadatos de "${selected.name}"?\n\nA carpeta e os ficheiros NON se borran.`)) {
+    if (!confirm(t("confirm.deleteProject", { name: selected.name }))) {
       return;
     }
     const name = selected.name;
@@ -209,7 +231,7 @@
       await api.deleteProject(selected.id);
       selectedId = null;
       await load();
-      toast = `Metadatos borrados: ${name}`;
+      toast = t("toast.metadataDeleted", { name });
     } catch (err) {
       error = errorMessage(err);
     }
@@ -220,7 +242,7 @@
     try {
       await api.refreshProject(selected.id);
       await load();
-      toast = "Estado actualizado";
+      toast = t("toast.statusUpdated");
     } catch (err) {
       error = errorMessage(err);
     }
@@ -298,7 +320,7 @@
   }
 
   onMount(() => {
-    void loadTabs();
+    void loadPreferences();
     void load();
     let unlisten: (() => void) | null = null;
     void listen<number>("project://added", () => {
@@ -339,21 +361,36 @@
         bind:this={searchEl}
         bind:value={query}
         type="search"
-        placeholder="Buscar proxectos, tags, notas…"
-        aria-label="Buscar proxectos"
+        placeholder={t("search.placeholder")}
+        aria-label={t("search.label")}
       />
       <kbd>Ctrl F</kbd>
     </div>
 
     <div class="toolbar-actions">
-      <button class="btn" onclick={() => void load()} disabled={busy} title="Actualizar (Ctrl+R)">
-        Actualizar
+      <button
+        class="btn"
+        onclick={() => void load()}
+        disabled={busy}
+        title={t("toolbar.refreshTitle")}
+      >
+        {t("toolbar.refresh")}
       </button>
-      <button class="btn" onclick={() => void scan()} disabled={busy} title="Escanear as raíces configuradas">
-        {busy ? "Escaneando…" : "Escanear"}
+      <button
+        class="btn"
+        onclick={() => void scan()}
+        disabled={busy}
+        title={t("toolbar.scanTitle")}
+      >
+        {busy ? t("toolbar.scanning") : t("toolbar.scan")}
       </button>
-      <button class="btn primary" onclick={() => void addProject()} disabled={busy} title="Engadir carpeta (Ctrl+N)">
-        + Engadir
+      <button
+        class="btn primary"
+        onclick={() => void addProject()}
+        disabled={busy}
+        title={t("toolbar.addTitle")}
+      >
+        {t("toolbar.add")}
       </button>
     </div>
   </header>
@@ -367,9 +404,9 @@
       onOpenSettings={() => (settingsOpen = true)}
     />
 
-    <main class="list-pane" aria-label="Proxectos">
+    <main class="list-pane" aria-label={t("list.aria")}>
       {#if loading}
-        <div class="skeleton-list" aria-label="Cargando">
+        <div class="skeleton-list" aria-label={t("list.loading")}>
           {#each Array(6) as _}
             <div class="skeleton-row"></div>
           {/each}
@@ -407,12 +444,21 @@
   </div>
 
   <footer class="statusbar">
-    <span>{projects.filter((project) => !project.archived).length} proxectos</span>
-    <span>{projects.filter((project) => project.kind !== "folder" && !project.archived).length} Git</span>
-    <span>{projects.filter((project) => project.kind === "folder" && !project.archived).length} carpetas</span>
+    <span>{tp("status.projects", projects.filter((project) => !project.archived).length)}</span>
+    <span>
+      {t("status.git", {
+        count: projects.filter((project) => project.kind !== "folder" && !project.archived).length,
+      })}
+    </span>
+    <span>{tp("status.folders", projects.filter((project) => project.kind === "folder" && !project.archived).length)}</span>
     {#if actions.length > 0}
       <span class="status-spacer"></span>
-      <span>{actions.filter((action) => action.available).length}/{actions.length} accións dispoñibles</span>
+      <span>
+        {t("status.actions", {
+          available: actions.filter((action) => action.available).length,
+          total: actions.length,
+        })}
+      </span>
     {/if}
   </footer>
 
@@ -421,10 +467,11 @@
   {/if}
 
   {#if settingsOpen}
-    <CatalogSettings
+    <SettingsDialog
       config={tabsConfig}
+      locale={currentLocalePreference()}
       {projects}
-      onSave={saveTabs}
+      onSave={saveSettings}
       onClose={() => (settingsOpen = false)}
     />
   {/if}
@@ -432,7 +479,7 @@
   {#if error}
     <div class="error-banner" role="alert">
       <span>{error}</span>
-      <button class="icon-button" onclick={() => (error = null)} aria-label="Pechar erro">×</button>
+      <button class="icon-button" onclick={() => (error = null)} aria-label={t("error.close")}>×</button>
     </div>
   {/if}
 </div>

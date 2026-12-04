@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Project } from "../types";
+  import { t, tp } from "../i18n/index.svelte";
   import { techBadge, techLabel } from "../tech";
   import { formatRelative } from "../utils";
 
@@ -13,7 +14,7 @@
   let { projects, selectedId, onSelect, onLaunch }: Props = $props();
 </script>
 
-<div class="project-list" role="listbox" aria-label="Lista de proxectos">
+<div class="project-list" role="listbox" aria-label={t("list.aria")}>
   {#each projects as project (project.id)}
     {@const badge = techBadge(project.tech, project.kind)}
     {@const badgeLabel = techLabel(project.tech, project.kind)}
@@ -29,7 +30,7 @@
       <span
         class="tech-badge tech-{project.tech ?? "none"}"
         title={badgeLabel}
-        aria-label={`Tecnoloxía: ${badgeLabel}`}
+        aria-label={t("list.technology", { name: badgeLabel })}
       >
         {badge}
       </span>
@@ -38,10 +39,10 @@
         <span class="row-title">
           <span class="row-name">{project.name}</span>
           {#if project.favorite}
-            <span class="row-star" aria-label="Favorito">★</span>
+            <span class="row-star" aria-label={t("list.favorite")}>★</span>
           {/if}
           {#if !project.exists}
-            <span class="missing-label">missing</span>
+            <span class="missing-label">{t("list.missing")}</span>
           {/if}
         </span>
         <span class="row-path">{project.displayPath}</span>
@@ -49,7 +50,7 @@
 
       <span class="row-meta">
         {#if project.git?.branch}
-          <span class="branch-badge" title="Rama actual">{project.git.branch}</span>
+          <span class="branch-badge" title={t("list.currentBranch")}>{project.git.branch}</span>
         {/if}
         {#each project.tags.slice(0, 2) as tag (tag)}
           <span class="tag-chip">{tag}</span>
@@ -59,11 +60,11 @@
         {/if}
         <span class="row-time">{formatRelative(project.lastOpenedAt)}</span>
         {#if !project.exists}
-          <span class="status-dot missing" title="Ruta inexistente"></span>
+          <span class="status-dot missing" title={t("list.pathMissing")}></span>
         {:else if (project.git?.dirtyCount ?? 0) > 0}
-          <span class="status-dot dirty" title={`${project.git?.dirtyCount} cambios`}></span>
+          <span class="status-dot dirty" title={tp("list.changes", project.git?.dirtyCount ?? 0)}></span>
         {:else if project.kind !== "folder"}
-          <span class="status-dot clean" title="Sen cambios"></span>
+          <span class="status-dot clean" title={t("list.clean")}></span>
         {/if}
       </span>
     </button>
