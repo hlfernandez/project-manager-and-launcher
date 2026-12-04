@@ -753,6 +753,9 @@ Se xa hai unha instancia, o plugin de instancia única recibe os args, executa a
   - Se a pestana activa se agocha ou se borra, volve a «Todos».
 - A configuración persístese en `settings` (`ui.locale`, `ui.tabs.hidden`,
   `ui.tabs.order`, `ui.tabs.custom`) e aplícase ao reiniciar.
+- Ao arrancar, amósase primeiro a lista cacheada e despois execútase un probe
+  Git en segundo plano. O botón **Actualizar** e `Ctrl+R` forzan ese probe
+  masivo (concorrencia máxima 6) e substitúen a lista ao rematar.
 
 ### 11.5. Teclado
 
@@ -891,6 +894,7 @@ créanse ao gardar a primeira vez.
 | `reset_action` | `slug` | `ActionView` |
 | `launch_project` | `id, action_slug` | `LaunchResult` |
 | `scan_roots` | `root_ids?: i64[]` | `ScanSummary` |
+| `refresh_projects` | `()` | `ProjectView[]` |
 | `cancel_scan` | `()` | `()` |
 | `get_settings` | `()` | `SettingsView` |
 | `update_settings` | `SettingsPatch` | `SettingsView` |

@@ -230,6 +230,25 @@ pub fn upsert_git(
     Ok(())
 }
 
+pub fn clear_git(connection: &Connection, project_id: i64) -> Result<(), AppError> {
+    connection.execute("DELETE FROM git_cache WHERE project_id = ?1", [project_id])?;
+    Ok(())
+}
+
+pub fn git_targets(connection: &Connection) -> Result<Vec<(i64, String)>, AppError> {
+    let mut statement =
+        connection.prepare("SELECT id, path FROM projects WHERE kind <> 'folder' ORDER BY id")?;
+    let rows = statement.query_map([], |row| {
+        Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+    })?;
+
+    let mut targets = Vec::new();
+    for row in rows {
+        targets.push(row?);
+    }
+    Ok(targets)
+}
+
 pub fn touch_opened(connection: &Connection, id: i64) -> Result<(), AppError> {
     connection.execute(
         "UPDATE projects

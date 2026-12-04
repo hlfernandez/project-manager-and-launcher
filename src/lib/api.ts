@@ -20,6 +20,7 @@ export const api = {
     invoke<Project>("set_project_tags", { id, tags }),
   deleteProject: (id: number) => invoke<void>("delete_project", { id }),
   refreshProject: (id: number) => invoke<Project>("refresh_project", { id }),
+  refreshProjects: () => invoke<Project[]>("refresh_projects"),
   listActions: () => invoke<ActionView[]>("list_actions"),
   launchProject: (projectId: number, actionSlug: string) =>
     invoke<LaunchResult>("launch_project", { projectId, actionSlug }),

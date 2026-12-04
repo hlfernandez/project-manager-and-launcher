@@ -4,8 +4,8 @@ use tauri::State;
 
 use crate::db;
 use crate::error::AppError;
-use crate::models::{ProjectView, UpdateProjectInput};
-use crate::services::scanner;
+use crate::models::{GitSummary, ProjectView, UpdateProjectInput};
+use crate::services::{git, scanner};
 use crate::state::AppState;
 
 #[tauri::command]
@@ -165,7 +165,63 @@ pub fn refresh_project(state: State<'_, AppState>, id: i64) -> Result<ProjectVie
 
     if let Some(git) = &detected.git {
         db::projects::upsert_git(&connection, id, git)?;
+    } else {
+        db::projects::clear_git(&connection, id)?;
     }
 
     db::projects::get(&connection, id, &actions)
+}
+
+#[tauri::command]
+pub async fn refresh_projects(state: State<'_, AppState>) -> Result<Vec<ProjectView>, AppError> {
+    let db = state.inner().db.clone();
+    let actions = super::actions::action_views(state.inner())?;
+    let targets = {
+        let connection = db::lock(&db)?;
+        db::projects::git_targets(&connection)?
+    };
+
+    let results = tauri::async_runtime::spawn_blocking(move || probe_git_targets(targets, 6))
+        .await
+        .map_err(|error| AppError::msg(format!("Non se puido refrescar o estado Git: {error}")))?;
+
+    let connection = db::lock(&db)?;
+    for (id, summary) in results {
+        db::projects::upsert_git(&connection, id, &summary)?;
+    }
+
+    db::projects::list(&connection, &actions)
+}
+
+fn probe_git_targets(targets: Vec<(i64, String)>, concurrency: usize) -> Vec<(i64, GitSummary)> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Mutex;
+
+    if targets.is_empty() {
+        return Vec::new();
+    }
+
+    let workers = concurrency.max(1).min(targets.len());
+    let next = AtomicUsize::new(0);
+    let results = Mutex::new(Vec::with_capacity(targets.len()));
+
+    std::thread::scope(|scope| {
+        for _ in 0..workers {
+            scope.spawn(|| loop {
+                let index = next.fetch_add(1, Ordering::Relaxed);
+                if index >= targets.len() {
+                    break;
+                }
+
+                let (id, path) = &targets[index];
+                let summary = git::probe(Path::new(path));
+                results
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .push((*id, summary));
+            });
+        }
+    });
+
+    results.into_inner().unwrap_or_default()
 }

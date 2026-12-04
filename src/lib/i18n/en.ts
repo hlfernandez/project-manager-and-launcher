@@ -8,7 +8,8 @@ export const en: Record<MessageKey, string> = {
   "search.label": "Search projects",
 
   "toolbar.refresh": "Refresh",
-  "toolbar.refreshTitle": "Refresh (Ctrl+R)",
+  "toolbar.refreshing": "Refreshing…",
+  "toolbar.refreshTitle": "Refresh Git status (Ctrl+R)",
   "toolbar.scan": "Scan",
   "toolbar.scanning": "Scanning…",
   "toolbar.scanTitle": "Scan the configured roots",

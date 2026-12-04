@@ -45,6 +45,7 @@
   let settingsOpen = $state(false);
   let loading = $state(true);
   let busy = $state(false);
+  let refreshing = $state(false);
   let error = $state<string | null>(null);
   let toast = $state<string | null>(null);
   let searchEl: HTMLInputElement | undefined = $state();
@@ -124,6 +125,26 @@
       error = errorMessage(err);
     } finally {
       loading = false;
+    }
+  }
+
+  async function refreshProjects(silent = false): Promise<void> {
+    if (refreshing || busy) return;
+    refreshing = true;
+    try {
+      const nextProjects = await api.refreshProjects();
+      projects = nextProjects;
+      if (selectedId === null || !nextProjects.some((project) => project.id === selectedId)) {
+        selectedId = nextProjects[0]?.id ?? null;
+      }
+      error = null;
+      if (!silent) {
+        toast = t("toast.statusUpdated");
+      }
+    } catch (err) {
+      error = errorMessage(err);
+    } finally {
+      refreshing = false;
     }
   }
 
@@ -286,7 +307,7 @@
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === "r") {
       event.preventDefault();
-      void load();
+      void refreshProjects();
       return;
     }
     if (event.key === "Escape") {
@@ -321,7 +342,7 @@
 
   onMount(() => {
     void loadPreferences();
-    void load();
+    void load().then(() => void refreshProjects(true));
     let unlisten: (() => void) | null = null;
     void listen<number>("project://added", () => {
       void load();
@@ -370,16 +391,16 @@
     <div class="toolbar-actions">
       <button
         class="btn"
-        onclick={() => void load()}
-        disabled={busy}
+        onclick={() => void refreshProjects()}
+        disabled={busy || refreshing}
         title={t("toolbar.refreshTitle")}
       >
-        {t("toolbar.refresh")}
+        {refreshing ? t("toolbar.refreshing") : t("toolbar.refresh")}
       </button>
       <button
         class="btn"
         onclick={() => void scan()}
-        disabled={busy}
+        disabled={busy || refreshing}
         title={t("toolbar.scanTitle")}
       >
         {busy ? t("toolbar.scanning") : t("toolbar.scan")}
@@ -387,7 +408,7 @@
       <button
         class="btn primary"
         onclick={() => void addProject()}
-        disabled={busy}
+        disabled={busy || refreshing}
         title={t("toolbar.addTitle")}
       >
         {t("toolbar.add")}

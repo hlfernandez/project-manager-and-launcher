@@ -6,7 +6,8 @@ export const gl = {
   "search.label": "Buscar proxectos",
 
   "toolbar.refresh": "Actualizar",
-  "toolbar.refreshTitle": "Actualizar (Ctrl+R)",
+  "toolbar.refreshing": "Actualizando…",
+  "toolbar.refreshTitle": "Actualizar estado Git (Ctrl+R)",
   "toolbar.scan": "Escanear",
   "toolbar.scanning": "Escaneando…",
   "toolbar.scanTitle": "Escanear as raíces configuradas",

@@ -55,6 +55,7 @@ pub fn run() {
             commands::projects::set_project_tags,
             commands::projects::delete_project,
             commands::projects::refresh_project,
+            commands::projects::refresh_projects,
             commands::actions::list_actions,
             commands::launch::launch_project,
             commands::scan::scan_roots,

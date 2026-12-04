@@ -80,6 +80,8 @@ pub fn scan_roots(
 
             if let Some(git) = &detected.git {
                 db::projects::upsert_git(&connection, id, git)?;
+            } else {
+                db::projects::clear_git(&connection, id)?;
             }
         }
     }
