@@ -19,6 +19,12 @@
     type LocalePreference,
   } from "./lib/i18n/index.svelte";
   import {
+    applyTheme,
+    currentThemePreference,
+    parseThemePreference,
+    type ThemePreference,
+  } from "./lib/theme.svelte";
+  import {
     DEFAULT_TABS,
     matchesTab,
     normalizeTabsConfig,
@@ -79,6 +85,7 @@
     try {
       const settings = await api.getSettings();
       applyLocale(parseLocalePreference(settings["ui.locale"]));
+      applyTheme(parseThemePreference(settings["ui.theme"]));
       tabsConfig = parseTabsConfig(settings);
     } catch (err) {
       error = errorMessage(err);
@@ -87,6 +94,7 @@
 
   async function saveSettings(payload: {
     locale: LocalePreference;
+    theme: ThemePreference;
     tabs: TabsConfig;
   }): Promise<boolean> {
     const clean = normalizeTabsConfig(payload.tabs);
@@ -94,12 +102,14 @@
       const values = {
         ...serializeTabsConfig(clean),
         "ui.locale": payload.locale,
+        "ui.theme": payload.theme,
       };
       await Promise.all(
         Object.entries(values).map(([key, value]) => api.updateSetting(key, value)),
       );
       tabsConfig = clean;
       applyLocale(payload.locale);
+      applyTheme(payload.theme);
       settingsOpen = false;
       toast = t("toast.settingsSaved");
       return true;
@@ -491,6 +501,7 @@
     <SettingsDialog
       config={tabsConfig}
       locale={currentLocalePreference()}
+      theme={currentThemePreference()}
       {projects}
       onSave={saveSettings}
       onClose={() => (settingsOpen = false)}

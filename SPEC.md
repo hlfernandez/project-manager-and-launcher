@@ -346,6 +346,7 @@ INSERT INTO settings (key, value) VALUES
     ('ui.sort',             'last_opened'),
     ('ui.show_archived',    'false'),
     ('ui.locale',           'gl'),
+    ('ui.theme',            'system'),
     ('ui.tabs.hidden',      '[]'),
     ('ui.tabs.order',       '["all","favorites","recent","git","folders","dirty","missing","archived"]'),
     ('ui.tabs.custom',      '[]'),
@@ -751,8 +752,8 @@ Se xa hai unha instancia, o plugin de instancia única recibe os args, executa a
   - As pestanas personalizadas só contan proxectos activos; os archivados só
     aparecen na pestana «Arquivados».
   - Se a pestana activa se agocha ou se borra, volve a «Todos».
-- A configuración persístese en `settings` (`ui.locale`, `ui.tabs.hidden`,
-  `ui.tabs.order`, `ui.tabs.custom`) e aplícase ao reiniciar.
+- A configuración persístese en `settings` (`ui.locale`, `ui.theme`,
+  `ui.tabs.hidden`, `ui.tabs.order`, `ui.tabs.custom`) e aplícase ao reiniciar.
 - Ao arrancar, amósase primeiro a lista cacheada e despois execútase un probe
   Git en segundo plano. O botón **Actualizar** e `Ctrl+R` forzan ese probe
   masivo (concorrencia máxima 6) e substitúen a lista ao rematar.
@@ -805,7 +806,8 @@ Búsqueda fuzzy sobre etiquetas e alias.
 ### 11.8. Estilo
 
 - Tokens CSS: `--bg`, `--surface`, `--surface-2`, `--border`, `--text`, `--muted`, `--accent`, `--danger`, `--warning`, `--success`.
-- Tema claro/escuro automático con `prefers-color-scheme`; opción manual.
+- Tema claro/escuro automático con `prefers-color-scheme`; opción manual
+  `system`, `light` ou `dark` que se aplica con `data-theme` en `<html>`.
 - Azul de acento por defecto inspirado en Breeze (`#3daee9`), configurable.
 - Tipografía do sistema (`system-ui`, `Noto Sans`), 13-14 px.
 - Animacións de 120 ms; respectar `prefers-reduced-motion`.
@@ -818,7 +820,7 @@ Búsqueda fuzzy sobre etiquetas e alias.
 - Tooltips con atallos.
 - Non depender só da cor: os estados levan texto/icona.
 
-### 11.10. Axustes, idioma e pestanas
+### 11.10. Axustes, idioma, tema e pestanas
 
 O botón ⚙ do título «Catálogo» abre o diálogo **Axustes**. Tamén se abre con
 `Ctrl+,`; `Esc` ou o botón «Cancelar» péchano sen gardar.
@@ -830,6 +832,10 @@ O botón ⚙ do título «Catálogo» abre o diálogo **Axustes**. Tamén se abr
   inglés aplícao; noutro caso volve a galego.
 - O cambio aplícase ao gardar, sen reiniciar, e actualiza
   `document.documentElement.lang`.
+- Selector de tema: `system`, `light` ou `dark`. Por defecto `system`.
+- `data-theme="light|dark"` en `<html>`; coa opción `system` escóitase
+  `prefers-color-scheme` e actualízase se cambia o tema do sistema.
+- Tamén se aplica ao gardar, sen reiniciar.
 
 **Pestanas fixas**
 
@@ -865,6 +871,7 @@ O botón ⚙ do título «Catálogo» abre o diálogo **Axustes**. Tamén se abr
 
 ```text
 ui.locale       gl | en | system
+ui.theme        system | light | dark
 ui.tabs.hidden  JSON array de ids fixos agochados
 ui.tabs.order   JSON array coa orde dos ids fixos
 ui.tabs.custom  JSON array de pestanas personalizadas
@@ -1005,7 +1012,7 @@ path = ""                # baleiro = ruta XDG por defecto
 theme = "system"         # system | light | dark
 ```
 
-As configuracións normais (terminal, accións, orde, idioma, pestanas do catálogo, etc.) viven na BD e edítanse na UI. Isto evita dúas fontes de verdade.
+As configuracións normais (terminal, accións, orde, idioma, tema, pestanas do catálogo, etc.) viven na BD e edítanse na UI. Isto evita dúas fontes de verdade.
 
 ---
 

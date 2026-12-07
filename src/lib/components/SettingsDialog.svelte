@@ -2,6 +2,7 @@
   import { untrack } from "svelte";
   import type { Project } from "../types";
   import { t, type LocalePreference } from "../i18n/index.svelte";
+  import { type ThemePreference } from "../theme.svelte";
   import {
     FIXED_TABS,
     allProjectTags,
@@ -16,12 +17,17 @@
   interface Props {
     config: TabsConfig;
     locale: LocalePreference;
+    theme: ThemePreference;
     projects: Project[];
-    onSave: (payload: { locale: LocalePreference; tabs: TabsConfig }) => Promise<boolean>;
+    onSave: (payload: {
+      locale: LocalePreference;
+      theme: ThemePreference;
+      tabs: TabsConfig;
+    }) => Promise<boolean>;
     onClose: () => void;
   }
 
-  let { config, locale, projects, onSave, onClose }: Props = $props();
+  let { config, locale, theme, projects, onSave, onClose }: Props = $props();
 
   let hidden = $state<FixedTabId[]>(untrack(() => [...config.hidden]));
   let order = $state<FixedTabId[]>(untrack(() => [...config.order]));
@@ -29,6 +35,7 @@
     untrack(() => config.custom.map((tab) => ({ ...tab, tags: [...tab.tags] }))),
   );
   let localeChoice = $state<LocalePreference>(untrack(() => locale));
+  let themeChoice = $state<ThemePreference>(untrack(() => theme));
 
   let editingId = $state<string | null>(null);
   let formLabel = $state("");
@@ -136,7 +143,11 @@
     }
     saving = true;
     try {
-      await onSave({ locale: localeChoice, tabs: { hidden, order, custom } });
+      await onSave({
+        locale: localeChoice,
+        theme: themeChoice,
+        tabs: { hidden, order, custom },
+      });
     } finally {
       saving = false;
     }
@@ -172,7 +183,15 @@
             <option value="system">{t("settings.language.system")}</option>
           </select>
         </label>
-        <p class="modal-hint">{t("settings.languageHint")}</p>
+        <label class="form-row">
+          <span>{t("settings.theme")}</span>
+          <select bind:value={themeChoice}>
+            <option value="system">{t("settings.theme.system")}</option>
+            <option value="light">{t("settings.theme.light")}</option>
+            <option value="dark">{t("settings.theme.dark")}</option>
+          </select>
+        </label>
+        <p class="modal-hint">{t("settings.generalHint")}</p>
       </section>
 
       <section class="modal-section">

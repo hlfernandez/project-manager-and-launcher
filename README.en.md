@@ -29,6 +29,7 @@ Functional Tauri 2 + Svelte 5 + SQLite scaffold:
   based on tags with “any” or “all” matching.
 - Multilingual interface: Galician, English and system language, configurable
   in Settings → General.
+- Light, dark and system themes, configurable in Settings → General.
 - Scan Git repositories and folders using technology markers.
 - Git probe: branch, dirty state, ahead/behind and last commit.
 - Launcher using `argv` arrays, terminal detection and the login shell's `PATH`.
@@ -40,20 +41,23 @@ Functional Tauri 2 + Svelte 5 + SQLite scaffold:
 The recommended flow is to **build in Docker** and **run on the host**. This way
 the app uses the system's VS Code, Dolphin, Konsole and OpenCode.
 
-## Settings and language
+## Settings, language and theme
 
 The ⚙ button in the sidebar (or `Ctrl+,`) opens the **Settings** dialog:
 
-- **General**: language **Galego**, **English** or **System**. Galician is used
-  by default. With System, the app follows the system language when it is
-  Galician or English; otherwise it falls back to Galician.
+- **General**:
+  - Language **Galego**, **English** or **System**. Galician is used by
+    default. With System, the app follows the system language when it is
+    Galician or English; otherwise it falls back to Galician.
+  - Theme **System**, **Light** or **Dark**. It follows the system theme by
+    default.
 - **Catalog**:
   - Show/hide and reorder the fixed tabs: All, Favorites, Recent, Git, Folders,
     Dirty, Missing and Archived. “All” is always available.
   - Create custom tabs from project tags, choosing whether “any” of the tags is
     enough or “all” of them must be present.
 
-The settings are stored in the local database under the `ui.locale`,
+The settings are stored in the local database under the `ui.locale`, `ui.theme`,
 `ui.tabs.hidden`, `ui.tabs.order` and `ui.tabs.custom` keys.
 
 ## Requirements
