@@ -55,6 +55,10 @@ fn migrate(connection: &Connection) -> Result<(), AppError> {
             2,
             include_str!("../../migrations/0002_action_session_mode.sql"),
         ),
+        (
+            3,
+            include_str!("../../migrations/0003_action_preferences.sql"),
+        ),
     ];
 
     for (version, sql) in migrations {
@@ -96,17 +100,25 @@ mod tests {
             .unwrap();
 
         assert_eq!(actions, 4);
-        assert_eq!(migrations, 2);
+        assert_eq!(migrations, 3);
 
-        let (label, session_mode): (String, String) = connection
+        let (label, session_mode, shortcut): (String, String, Option<String>) = connection
             .query_row(
-                "SELECT label, session_mode FROM actions WHERE slug = 'opencode'",
+                "SELECT label, session_mode, shortcut FROM actions WHERE slug = 'opencode'",
                 [],
-                |row| Ok((row.get(0)?, row.get(1)?)),
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
             )
             .unwrap();
         assert_eq!(label, "OpenCode");
         assert_eq!(session_mode, "latest_session");
+        assert_eq!(shortcut.as_deref(), Some("4"));
+
+        let hidden_actions: i64 = connection
+            .query_row("SELECT COUNT(*) FROM project_hidden_actions", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(hidden_actions, 0);
 
         drop(connection);
         drop(database);

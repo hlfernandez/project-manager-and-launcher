@@ -61,7 +61,7 @@
   <div class="sidebar-foot">
     <div class="sidebar-title">{t("sidebar.shortcuts")}</div>
     <p><kbd>Enter</kbd> {t("sidebar.shortcutOpen")}</p>
-    <p><kbd>1</kbd>–<kbd>4</kbd> {t("sidebar.shortcutActions")}</p>
+    <p><kbd>1</kbd>–<kbd>9</kbd> {t("sidebar.shortcutActions")}</p>
     <p><kbd>Ctrl</kbd>+<kbd>N</kbd> {t("sidebar.shortcutAdd")}</p>
     <p><kbd>Ctrl</kbd>+<kbd>R</kbd> {t("sidebar.shortcutRefresh")}</p>
     <p><kbd>Ctrl</kbd>+<kbd>,</kbd> {t("sidebar.shortcutSettings")}</p>

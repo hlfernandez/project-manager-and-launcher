@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import type { Project } from "../types";
+  import type { ActionSettingsInput, ActionView, Project } from "../types";
   import { t, type LocalePreference } from "../i18n/index.svelte";
   import { type ThemePreference } from "../theme.svelte";
   import {
@@ -18,16 +18,36 @@
     config: TabsConfig;
     locale: LocalePreference;
     theme: ThemePreference;
+    actions: ActionView[];
+    defaultAction: string;
     projects: Project[];
     onSave: (payload: {
       locale: LocalePreference;
       theme: ThemePreference;
       tabs: TabsConfig;
+      actions: ActionSettingsInput[];
+      defaultAction: string;
     }) => Promise<boolean>;
     onClose: () => void;
   }
 
-  let { config, locale, theme, projects, onSave, onClose }: Props = $props();
+  let {
+    config,
+    locale,
+    theme,
+    actions,
+    defaultAction,
+    projects,
+    onSave,
+    onClose,
+  }: Props = $props();
+
+  type ActionDraft = {
+    slug: string;
+    label: string;
+    enabled: boolean;
+    shortcut: string;
+  };
 
   let hidden = $state<FixedTabId[]>(untrack(() => [...config.hidden]));
   let order = $state<FixedTabId[]>(untrack(() => [...config.order]));
@@ -36,12 +56,24 @@
   );
   let localeChoice = $state<LocalePreference>(untrack(() => locale));
   let themeChoice = $state<ThemePreference>(untrack(() => theme));
+  let defaultActionChoice = $state(untrack(() => defaultAction));
+  let actionDrafts = $state<ActionDraft[]>(
+    untrack(() =>
+      actions.map((action) => ({
+        slug: action.slug,
+        label: action.label,
+        enabled: action.enabled,
+        shortcut: action.shortcut ?? "",
+      })),
+    ),
+  );
 
   let editingId = $state<string | null>(null);
   let formLabel = $state("");
   let formTags = $state("");
   let formMatch = $state<TagMatch>("any");
   let formError = $state<string | null>(null);
+  let actionError = $state<string | null>(null);
   let saving = $state(false);
 
   const allTags = $derived(allProjectTags(projects));
@@ -141,12 +173,35 @@
       formError = t("settings.errorEditing");
       return;
     }
+    actionError = null;
+    const shortcuts = new Set<string>();
+    for (const draft of actionDrafts) {
+      if (!draft.enabled || !draft.shortcut) continue;
+      if (shortcuts.has(draft.shortcut)) {
+        actionError = t("settings.duplicateShortcut");
+        return;
+      }
+      shortcuts.add(draft.shortcut);
+    }
+
+    const defaultIsEnabled = actionDrafts.some(
+      (draft) => draft.slug === defaultActionChoice && draft.enabled,
+    );
+    const nextDefault = defaultIsEnabled ? defaultActionChoice : "";
+    defaultActionChoice = nextDefault;
+
     saving = true;
     try {
       await onSave({
         locale: localeChoice,
         theme: themeChoice,
         tabs: { hidden, order, custom },
+        actions: actionDrafts.map((draft) => ({
+          slug: draft.slug,
+          enabled: draft.enabled,
+          shortcut: draft.enabled ? draft.shortcut || null : null,
+        })),
+        defaultAction: nextDefault,
       });
     } finally {
       saving = false;
@@ -192,6 +247,46 @@
           </select>
         </label>
         <p class="modal-hint">{t("settings.generalHint")}</p>
+      </section>
+
+      <section class="modal-section">
+        <h3>{t("settings.actions")}</h3>
+        <p class="modal-hint">{t("settings.actionsHint")}</p>
+        <label class="form-row">
+          <span>{t("settings.defaultAction")}</span>
+          <select bind:value={defaultActionChoice}>
+            <option value="">{t("settings.defaultActionAuto")}</option>
+            {#each actionDrafts.filter((draft) => draft.enabled) as draft (draft.slug)}
+              <option value={draft.slug}>{draft.label}</option>
+            {/each}
+          </select>
+        </label>
+        <div class="action-settings-list">
+          {#each actionDrafts as draft (draft.slug)}
+            <div class="action-settings-row">
+              <input
+                type="checkbox"
+                bind:checked={draft.enabled}
+                aria-label={`${t("settings.showAction")} ${draft.label}`}
+              />
+              <span class="action-settings-name">{draft.label}</span>
+              <select
+                class="shortcut-select"
+                bind:value={draft.shortcut}
+                disabled={!draft.enabled}
+                aria-label={`${t("settings.shortcut")} ${draft.label}`}
+              >
+                <option value="">{t("settings.noShortcut")}</option>
+                {#each ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as key (key)}
+                  <option value={key}>{key}</option>
+                {/each}
+              </select>
+            </div>
+          {/each}
+        </div>
+        {#if actionError}
+          <p class="form-error" role="alert">{actionError}</p>
+        {/if}
       </section>
 
       <section class="modal-section">

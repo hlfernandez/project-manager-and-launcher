@@ -251,6 +251,7 @@ CREATE TABLE actions (
     enabled       INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
     builtin       INTEGER NOT NULL DEFAULT 0 CHECK (builtin IN (0, 1)),
     sort_order    INTEGER NOT NULL DEFAULT 0,
+    shortcut      TEXT,
     created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     updated_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
@@ -293,6 +294,13 @@ CREATE TABLE project_tags (
     project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
     tag_id     INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
     PRIMARY KEY (project_id, tag_id)
+);
+
+CREATE TABLE project_hidden_actions (
+    project_id  INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    action_slug TEXT NOT NULL REFERENCES actions(slug)
+                    ON UPDATE CASCADE ON DELETE CASCADE,
+    PRIMARY KEY (project_id, action_slug)
 );
 
 CREATE TABLE scan_roots (
@@ -353,6 +361,9 @@ INSERT INTO settings (key, value) VALUES
     ('confirm_archive',     'true'),
     ('login_path',          '');
 ```
+
+As migracións incrementais engaden `session_mode` (0002) e `shortcut` +
+`project_hidden_actions` (0003).
 
 ### 7.2. Regras de datos
 
@@ -512,7 +523,8 @@ O resumo Git é **cache**: se falla, gárdase `error` e a UI amosa “sen datos�
   "enabled": true,
   "builtin": true,
   "sort_order": 40,
-  "session_mode": "latest_session"
+  "session_mode": "latest_session",
+  "shortcut": "4"
 }
 ```
 
@@ -548,8 +560,16 @@ Placeholders substituídos literalmente en cada elemento de `argv` (nunca nunha 
 
 - `code -n` abre ventá nova. Quen prefira reutilizar ventá pode editar a acción.
 - `dolphin {path}` abre a carpeta; se Dolphin xa está aberto, decide el.
-- A acción por defecto global é `opencode`, configurable. Cada proxecto pode ter unha acción por defecto distinta.
-- Teclas `1`-`4` lanzan as accións na orde visible cando o foco está na lista.
+- A acción por defecto global é `opencode`, configurable globalmente; cada
+  proxecto pode ter unha acción por defecto distinta.
+- Resolución da acción por defecto:
+  1. Acción por defecto do proxecto, se está visible e dispoñible.
+  2. Acción por defecto global, se está visible e dispoñible.
+  3. Primeira acción visible e dispoñible.
+- Teclas `1`-`9` asignables ás accións (únicas). Só se lanzan accións visibles
+  e dispoñibles do proxecto seleccionado.
+- Visibilidade global: `enabled`. Visibilidade por proxecto: a acción é visible
+  se está globalmente activa e non está en `project_hidden_actions`.
 
 ### 9.3. Detección de terminal
 
@@ -754,6 +774,9 @@ Se xa hai unha instancia, o plugin de instancia única recibe os args, executa a
   - Se a pestana activa se agocha ou se borra, volve a «Todos».
 - A configuración persístese en `settings` (`ui.locale`, `ui.theme`,
   `ui.tabs.hidden`, `ui.tabs.order`, `ui.tabs.custom`) e aplícase ao reiniciar.
+- Accións (⚙ → Accións): visibilidade global, atallos `1..9`, acción por
+  defecto global (tamén en `settings.default_action`) e visibilidade por
+  proxecto (`project_hidden_actions`).
 - Ao arrancar, amósase primeiro a lista cacheada e despois execútase un probe
   Git en segundo plano. O botón **Actualizar** e `Ctrl+R` forzan ese probe
   masivo (concorrencia máxima 6) e substitúen a lista ao rematar.
@@ -769,7 +792,7 @@ Se xa hai unha instancia, o plugin de instancia única recibe os args, executa a
 | `Ctrl+,` | Abrir axustes |
 | `↑` / `↓`, `j` / `k` | Navegar |
 | `Enter` | Acción por defecto |
-| `1`..`4` | VS Code / Dolphin / Terminal / OpenCode |
+| `1`..`9` | Accións cos atallos configurados |
 | `Ctrl+Enter` | Menú de accións |
 | `Space` | Amosar/agochar detalle |
 | `F2` | Renomear |
@@ -820,7 +843,7 @@ Búsqueda fuzzy sobre etiquetas e alias.
 - Tooltips con atallos.
 - Non depender só da cor: os estados levan texto/icona.
 
-### 11.10. Axustes, idioma, tema e pestanas
+### 11.10. Axustes, idioma, tema, accións e pestanas
 
 O botón ⚙ do título «Catálogo» abre o diálogo **Axustes**. Tamén se abre con
 `Ctrl+,`; `Esc` ou o botón «Cancelar» péchano sen gardar.
@@ -836,6 +859,15 @@ O botón ⚙ do título «Catálogo» abre o diálogo **Axustes**. Tamén se abr
 - `data-theme="light|dark"` en `<html>`; coa opción `system` escóitase
   `prefers-color-scheme` e actualízase se cambia o tema do sistema.
 - Tamén se aplica ao gardar, sen reiniciar.
+
+**Accións**
+
+- Lista de accións con checkbox de visibilidade global (`enabled`).
+- Selector de atallo `1`-`9` por acción; os atallos son únicos.
+- Acción por defecto global: **Automática** ou unha acción visible.
+- No detalle do proxecto, o botón **Configurar** abre un modal para agochar
+  accións só dese proxecto. Gárdase en `project_hidden_actions`.
+- As accións agochadas globalmente non se poden reactivar por proxecto.
 
 **Pestanas fixas**
 
@@ -896,7 +928,9 @@ créanse ao gardar a primeira vez.
 | `archive_project` | `id, archived: bool` | `ProjectView` |
 | `delete_project` | `id` | `()` |
 | `set_project_tags` | `id, tags: String[]` | `ProjectView` |
+| `set_project_hidden_actions` | `project_id, hidden: String[]` | `ProjectView` |
 | `list_actions` | `()` | `ActionView[]` |
+| `update_action_settings` | `actions: ActionSettingsInput[]` | `ActionView[]` |
 | `upsert_action` | `ActionInput` | `ActionView` |
 | `reset_action` | `slug` | `ActionView` |
 | `launch_project` | `id, action_slug` | `LaunchResult` |
@@ -940,8 +974,15 @@ type ActionAvailability = {
   slug: string;
   label: string;
   enabled: boolean;
+  visible: boolean;
   reason?: string;         // "Non se atopou o binario opencode"
   shortcut?: string;       // "4"
+};
+
+type ActionSettingsInput = {
+  slug: string;
+  enabled: boolean;
+  shortcut: string | null;
 };
 ```
 
@@ -1366,7 +1407,7 @@ Ctrl+F / /   buscar
 Ctrl+N       engadir
 Ctrl+R       actualizar
 Enter        acción por defecto
-1..4         VS Code / Dolphin / Terminal / OpenCode
+1..9         Accións cos atallos configurados
 Ctrl+Enter   menú de accións
 Space        detalle
 F2           renomear

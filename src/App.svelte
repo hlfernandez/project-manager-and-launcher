@@ -7,8 +7,10 @@
   import DetailPanel from "./lib/components/DetailPanel.svelte";
   import EmptyState from "./lib/components/EmptyState.svelte";
   import SettingsDialog from "./lib/components/SettingsDialog.svelte";
+  import ProjectActionsDialog from "./lib/components/ProjectActionsDialog.svelte";
   import { api } from "./lib/api";
-  import type { ActionView, Project } from "./lib/types";
+  import type { ActionSettingsInput, ActionView, Project } from "./lib/types";
+  import { resolveDefaultAction } from "./lib/actions";
   import { errorMessage, normalize } from "./lib/utils";
   import {
     applyLocale,
@@ -48,7 +50,9 @@
   let query = $state("");
   let filter = $state("all");
   let tabsConfig = $state<TabsConfig>(DEFAULT_TABS);
+  let defaultActionSlug = $state<string | null>(null);
   let settingsOpen = $state(false);
+  let projectActionsOpen = $state(false);
   let loading = $state(true);
   let busy = $state(false);
   let refreshing = $state(false);
@@ -86,6 +90,7 @@
       const settings = await api.getSettings();
       applyLocale(parseLocalePreference(settings["ui.locale"]));
       applyTheme(parseThemePreference(settings["ui.theme"]));
+      defaultActionSlug = settings["default_action"] || null;
       tabsConfig = parseTabsConfig(settings);
     } catch (err) {
       error = errorMessage(err);
@@ -96,6 +101,8 @@
     locale: LocalePreference;
     theme: ThemePreference;
     tabs: TabsConfig;
+    actions: ActionSettingsInput[];
+    defaultAction: string;
   }): Promise<boolean> {
     const clean = normalizeTabsConfig(payload.tabs);
     try {
@@ -103,13 +110,17 @@
         ...serializeTabsConfig(clean),
         "ui.locale": payload.locale,
         "ui.theme": payload.theme,
+        default_action: payload.defaultAction,
       };
+      await api.updateActionSettings(payload.actions);
       await Promise.all(
         Object.entries(values).map(([key, value]) => api.updateSetting(key, value)),
       );
       tabsConfig = clean;
       applyLocale(payload.locale);
       applyTheme(payload.theme);
+      defaultActionSlug = payload.defaultAction || null;
+      await load();
       settingsOpen = false;
       toast = t("toast.settingsSaved");
       return true;
@@ -197,9 +208,8 @@
     }
   }
 
-  async function launch(slug: string): Promise<void> {
-    if (!selected) return;
-    const project = selected;
+  async function launch(slug: string, project: Project | null = selected): Promise<void> {
+    if (!project) return;
     try {
       const result = await api.launchProject(project.id, slug);
       const label = actions.find((action) => action.slug === slug)?.label ?? slug;
@@ -214,6 +224,15 @@
     } catch (err) {
       error = errorMessage(err);
     }
+  }
+
+  function launchDefault(project: Project): void {
+    const slug = resolveDefaultAction(project, defaultActionSlug);
+    if (!slug) {
+      error = t("error.noAvailableAction");
+      return;
+    }
+    void launch(slug, project);
   }
 
   async function saveProject(patch: ProjectPatch): Promise<void> {
@@ -232,6 +251,21 @@
       toast = t("toast.projectUpdated");
     } catch (err) {
       error = errorMessage(err);
+    }
+  }
+
+  async function saveProjectActions(hidden: string[]): Promise<boolean> {
+    if (!selected) return false;
+    const id = selected.id;
+    try {
+      const updated = await api.setProjectHiddenActions(id, hidden);
+      projects = projects.map((project) => (project.id === id ? updated : project));
+      projectActionsOpen = false;
+      toast = t("toast.actionsUpdated");
+      return true;
+    } catch (err) {
+      error = errorMessage(err);
+      return false;
     }
   }
 
@@ -293,6 +327,13 @@
       target !== null &&
       (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT");
 
+    if (projectActionsOpen) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        projectActionsOpen = false;
+      }
+      return;
+    }
     if (settingsOpen) {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -338,15 +379,18 @@
     }
     if (event.key === "Enter" && selected) {
       event.preventDefault();
-      void launch(selected.defaultActionSlug ?? "opencode");
+      launchDefault(selected);
       return;
     }
-    if (["1", "2", "3", "4"].includes(event.key)) {
-      const action = actions[Number(event.key) - 1];
-      if (action) {
+    if (/^[1-9]$/.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const action = selected?.actions.find(
+        (item) => item.shortcut === event.key && item.visible && item.available,
+      );
+      if (action && selected) {
         event.preventDefault();
-        void launch(action.slug);
+        void launch(action.slug, selected);
       }
+      return;
     }
   }
 
@@ -454,7 +498,7 @@
           projects={filtered}
           {selectedId}
           onSelect={(id) => (selectedId = id)}
-          onLaunch={(slug) => void launch(slug)}
+          onLaunchDefault={(project) => launchDefault(project)}
         />
       {/if}
     </main>
@@ -463,12 +507,12 @@
       {#key selected.id}
         <DetailPanel
           project={selected}
-          {actions}
           onLaunch={(slug) => void launch(slug)}
           onSave={(patch) => saveProject(patch)}
           onArchive={() => void archiveCurrent()}
           onDelete={() => void deleteCurrent()}
           onRefresh={() => void refreshCurrent()}
+          onConfigureActions={() => (projectActionsOpen = true)}
         />
       {/key}
     {/if}
@@ -502,9 +546,19 @@
       config={tabsConfig}
       locale={currentLocalePreference()}
       theme={currentThemePreference()}
+      {actions}
+      defaultAction={defaultActionSlug ?? ""}
       {projects}
       onSave={saveSettings}
       onClose={() => (settingsOpen = false)}
+    />
+  {/if}
+
+  {#if projectActionsOpen && selected}
+    <ProjectActionsDialog
+      project={selected}
+      onSave={saveProjectActions}
+      onClose={() => (projectActionsOpen = false)}
     />
   {/if}
 

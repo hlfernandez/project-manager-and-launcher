@@ -217,6 +217,7 @@ mod tests {
             builtin: false,
             sort_order: 0,
             session_mode: "none".to_string(),
+            shortcut: None,
         };
         let environment = EnvironmentInfo {
             shell: "/bin/bash".to_string(),
@@ -286,6 +287,7 @@ fi
             builtin: true,
             sort_order: 0,
             session_mode: "latest_session".to_string(),
+            shortcut: None,
         };
         let mut commands = BTreeMap::new();
         commands.insert(

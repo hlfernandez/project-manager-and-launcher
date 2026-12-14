@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import type { ActionView, Project } from "../types";
+  import type { Project } from "../types";
   import { t, tp } from "../i18n/index.svelte";
   import { techLabel } from "../tech";
   import { formatRelative, parseTags } from "../utils";
@@ -15,23 +15,46 @@
 
   interface Props {
     project: Project;
-    actions: ActionView[];
     onLaunch: (slug: string) => void;
     onSave: (patch: Patch) => Promise<void>;
     onArchive: () => void;
     onDelete: () => void;
     onRefresh: () => void;
+    onConfigureActions: () => void;
   }
 
-  let { project, actions, onLaunch, onSave, onArchive, onDelete, onRefresh }: Props = $props();
+  let {
+    project,
+    onLaunch,
+    onSave,
+    onArchive,
+    onDelete,
+    onRefresh,
+    onConfigureActions,
+  }: Props = $props();
 
   let name = $state(untrack(() => project.name));
   let notes = $state(untrack(() => project.notes));
   let tagsText = $state(untrack(() => project.tags.join(", ")));
   let favorite = $state(untrack(() => project.favorite));
-  let defaultAction = $state(untrack(() => project.defaultActionSlug ?? ""));
+  let defaultAction = $state(
+    untrack(() => {
+      const slug = project.defaultActionSlug ?? "";
+      return slug && project.actions.some((action) => action.slug === slug && action.visible)
+        ? slug
+        : "";
+    }),
+  );
   let saving = $state(false);
   let copied = $state(false);
+
+  const visibleActions = $derived(project.actions.filter((action) => action.visible));
+
+  $effect(() => {
+    if (defaultAction && !visibleActions.some((action) => action.slug === defaultAction)) {
+      defaultAction = "";
+    }
+  });
 
   function kindLabel(kind: Project["kind"]): string {
     switch (kind) {
@@ -121,23 +144,33 @@
   </div>
 
   <section class="detail-section">
-    <h3>{t("detail.actions")}</h3>
-    <div class="action-grid">
-      {#each actions as action (action.slug)}
-        <button
-          class="action-button"
-          class:unavailable={!action.available}
-          disabled={!action.available}
-          title={action.reason ?? action.argv.join(" ")}
-          onclick={() => onLaunch(action.slug)}
-        >
-          <span class="action-label">{action.label}</span>
-          <span class="action-kind">
-            {action.kind === "terminal" ? t("detail.actionKindTerminal") : t("detail.actionKindApp")}
-          </span>
-        </button>
-      {/each}
+    <div class="section-head">
+      <h3>{t("detail.actions")}</h3>
+      <button class="mini-button" onclick={onConfigureActions}>
+        {t("detail.configureActions")}
+      </button>
     </div>
+    {#if visibleActions.length > 0}
+      <div class="action-grid">
+        {#each visibleActions as action (action.slug)}
+          <button
+            class="action-button"
+            class:unavailable={!action.available}
+            disabled={!action.available}
+            title={action.reason ?? action.argv.join(" ")}
+            onclick={() => onLaunch(action.slug)}
+          >
+            <span class="action-label">{action.label}</span>
+            <span class="action-kind">
+              {action.kind === "terminal" ? t("detail.actionKindTerminal") : t("detail.actionKindApp")}
+              {#if action.shortcut} · {action.shortcut}{/if}
+            </span>
+          </button>
+        {/each}
+      </div>
+    {:else}
+      <p class="muted">{t("detail.noVisibleActions")}</p>
+    {/if}
     <label class="field-label" for="default-action">{t("detail.defaultAction")}</label>
     <select
       id="default-action"
@@ -145,7 +178,7 @@
       onchange={() => void save()}
     >
       <option value="">{t("detail.useGlobalAction")}</option>
-      {#each actions as action (action.slug)}
+      {#each visibleActions as action (action.slug)}
         <option value={action.slug}>{action.label}</option>
       {/each}
     </select>

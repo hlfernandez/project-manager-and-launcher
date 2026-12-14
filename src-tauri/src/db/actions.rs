@@ -1,7 +1,7 @@
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
 use crate::error::AppError;
-use crate::models::{ActionRow, ActionView, EnvironmentInfo};
+use crate::models::{ActionRow, ActionSettingsInput, ActionView, EnvironmentInfo};
 
 fn map_row(row: &Row<'_>) -> rusqlite::Result<ActionRow> {
     let argv_json: String = row.get(4)?;
@@ -18,12 +18,13 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<ActionRow> {
         builtin: row.get::<_, i64>(7)? != 0,
         sort_order: row.get(8)?,
         session_mode: row.get(9)?,
+        shortcut: row.get(10)?,
     })
 }
 
 pub fn list_rows(connection: &Connection) -> Result<Vec<ActionRow>, AppError> {
     let mut statement = connection.prepare(
-        "SELECT id, slug, label, kind, argv_json, requires_json, enabled, builtin, sort_order, session_mode
+        "SELECT id, slug, label, kind, argv_json, requires_json, enabled, builtin, sort_order, session_mode, shortcut
          FROM actions
          ORDER BY sort_order, label",
     )?;
@@ -39,7 +40,7 @@ pub fn list_rows(connection: &Connection) -> Result<Vec<ActionRow>, AppError> {
 
 pub fn get_row(connection: &Connection, slug: &str) -> Result<ActionRow, AppError> {
     let mut statement = connection.prepare(
-        "SELECT id, slug, label, kind, argv_json, requires_json, enabled, builtin, sort_order, session_mode
+        "SELECT id, slug, label, kind, argv_json, requires_json, enabled, builtin, sort_order, session_mode, shortcut
          FROM actions
          WHERE slug = ?1",
     )?;
@@ -77,6 +78,8 @@ pub fn to_view(action: &ActionRow, environment: &EnvironmentInfo) -> ActionView 
         builtin: action.builtin,
         sort_order: action.sort_order,
         session_mode: action.session_mode.clone(),
+        shortcut: action.shortcut.clone(),
+        visible: action.enabled,
         available: reasons.is_empty(),
         reason: if reasons.is_empty() {
             None
@@ -102,5 +105,49 @@ pub fn set_enabled(connection: &Connection, slug: &str, enabled: bool) -> Result
          WHERE slug = ?2",
         params![enabled as i64, slug],
     )?;
+    Ok(())
+}
+
+pub fn update_preferences(
+    connection: &Connection,
+    preferences: &[ActionSettingsInput],
+) -> Result<(), AppError> {
+    let mut shortcuts = std::collections::HashSet::new();
+
+    for preference in preferences {
+        if let Some(shortcut) = preference.shortcut.as_deref() {
+            if !matches!(shortcut, "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9") {
+                return Err(AppError::msg("Os atallos deben ser díxitos do 1 ao 9"));
+            }
+            if !shortcuts.insert(shortcut.to_string()) {
+                return Err(AppError::msg("Non pode haber dous atallos iguais"));
+            }
+        }
+    }
+
+    let transaction = connection.unchecked_transaction()?;
+    for preference in preferences {
+        let changed = transaction.execute(
+            "UPDATE actions
+             SET enabled = ?1,
+                 shortcut = ?2,
+                 updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+             WHERE slug = ?3",
+            params![
+                preference.enabled as i64,
+                preference.shortcut.as_deref(),
+                preference.slug
+            ],
+        )?;
+
+        if changed == 0 {
+            return Err(AppError::msg(format!(
+                "A acción `{}` non existe",
+                preference.slug
+            )));
+        }
+    }
+    transaction.commit()?;
+
     Ok(())
 }

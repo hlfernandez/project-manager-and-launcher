@@ -2,7 +2,7 @@ use tauri::State;
 
 use crate::db;
 use crate::error::AppError;
-use crate::models::ActionView;
+use crate::models::{ActionSettingsInput, ActionView};
 use crate::state::AppState;
 
 pub(crate) fn action_views(state: &AppState) -> Result<Vec<ActionView>, AppError> {
@@ -18,5 +18,17 @@ pub(crate) fn action_views(state: &AppState) -> Result<Vec<ActionView>, AppError
 
 #[tauri::command]
 pub fn list_actions(state: State<'_, AppState>) -> Result<Vec<ActionView>, AppError> {
+    action_views(state.inner())
+}
+
+#[tauri::command]
+pub fn update_action_settings(
+    state: State<'_, AppState>,
+    actions: Vec<ActionSettingsInput>,
+) -> Result<Vec<ActionView>, AppError> {
+    {
+        let connection = db::lock(&state.db)?;
+        db::actions::update_preferences(&connection, &actions)?;
+    }
     action_views(state.inner())
 }

@@ -28,6 +28,7 @@ pub struct ActionRow {
     pub builtin: bool,
     pub sort_order: i64,
     pub session_mode: String,
+    pub shortcut: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -42,6 +43,8 @@ pub struct ActionView {
     pub builtin: bool,
     pub sort_order: i64,
     pub session_mode: String,
+    pub shortcut: Option<String>,
+    pub visible: bool,
     pub available: bool,
     pub reason: Option<String>,
 }
@@ -106,4 +109,12 @@ pub struct UpdateProjectInput {
     pub favorite: Option<bool>,
     pub archived: Option<bool>,
     pub default_action_slug: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActionSettingsInput {
+    pub slug: String,
+    pub enabled: bool,
+    pub shortcut: Option<String>,
 }

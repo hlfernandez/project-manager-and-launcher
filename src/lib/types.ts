@@ -21,8 +21,16 @@ export interface ActionView {
   builtin: boolean;
   sortOrder: number;
   sessionMode: "none" | "latest_session";
+  shortcut: string | null;
+  visible: boolean;
   available: boolean;
   reason: string | null;
+}
+
+export interface ActionSettingsInput {
+  slug: string;
+  enabled: boolean;
+  shortcut: string | null;
 }
 
 export interface Project {

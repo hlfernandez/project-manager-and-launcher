@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::path::Path;
 
 use tauri::State;
@@ -135,6 +136,24 @@ pub fn set_project_tags(
     let connection = db::lock(&state.db)?;
     db::projects::set_tags(&connection, id, &tags)?;
     db::projects::get(&connection, id, &actions)
+}
+
+#[tauri::command]
+pub fn set_project_hidden_actions(
+    state: State<'_, AppState>,
+    project_id: i64,
+    hidden: Vec<String>,
+) -> Result<ProjectView, AppError> {
+    let actions = super::actions::action_views(state.inner())?;
+    let known: HashSet<&str> = actions.iter().map(|action| action.slug.as_str()).collect();
+    let hidden: Vec<String> = hidden
+        .into_iter()
+        .filter(|slug| known.contains(slug.as_str()))
+        .collect();
+
+    let connection = db::lock(&state.db)?;
+    db::projects::set_hidden_actions(&connection, project_id, &hidden)?;
+    db::projects::get(&connection, project_id, &actions)
 }
 
 #[tauri::command]

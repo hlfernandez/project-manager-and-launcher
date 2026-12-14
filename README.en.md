@@ -30,6 +30,8 @@ Functional Tauri 2 + Svelte 5 + SQLite scaffold:
 - Multilingual interface: Galician, English and system language, configurable
   in Settings → General.
 - Light, dark and system themes, configurable in Settings → General.
+- Configurable actions: global visibility, `1..9` shortcuts, default action
+  and per-project visibility.
 - Scan Git repositories and folders using technology markers.
 - Git probe: branch, dirty state, ahead/behind and last commit.
 - Launcher using `argv` arrays, terminal detection and the login shell's `PATH`.
@@ -59,6 +61,25 @@ The ⚙ button in the sidebar (or `Ctrl+,`) opens the **Settings** dialog:
 
 The settings are stored in the local database under the `ui.locale`, `ui.theme`,
 `ui.tabs.hidden`, `ui.tabs.order` and `ui.tabs.custom` keys.
+
+## Actions
+
+In **Settings → Actions** you can:
+
+- Show or hide each action globally.
+- Assign a shortcut from `1` to `9`.
+- Choose the global default action (**Automatic** or a specific action).
+
+In each project's detail panel, the **Configure** button in the **Actions**
+section lets you hide actions for that project only.
+
+The default action is resolved as follows:
+
+1. The project's default action, if it is visible and available.
+2. The global default action, if it is visible and available.
+3. The first visible and available action.
+
+Actions hidden globally cannot be re-enabled from a project.
 
 ## Requirements
 

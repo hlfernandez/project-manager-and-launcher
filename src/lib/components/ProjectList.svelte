@@ -8,10 +8,10 @@
     projects: Project[];
     selectedId: number | null;
     onSelect: (id: number) => void;
-    onLaunch: (slug: string) => void;
+    onLaunchDefault: (project: Project) => void;
   }
 
-  let { projects, selectedId, onSelect, onLaunch }: Props = $props();
+  let { projects, selectedId, onSelect, onLaunchDefault }: Props = $props();
 </script>
 
 <div class="project-list" role="listbox" aria-label={t("list.aria")}>
@@ -25,7 +25,7 @@
       role="option"
       aria-selected={project.id === selectedId}
       onclick={() => onSelect(project.id)}
-      ondblclick={() => onLaunch(project.defaultActionSlug ?? "opencode")}
+      ondblclick={() => onLaunchDefault(project)}
     >
       <span
         class="tech-badge tech-{project.tech ?? "none"}"

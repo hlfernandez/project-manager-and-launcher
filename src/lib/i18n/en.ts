@@ -34,6 +34,7 @@ export const en: Record<MessageKey, string> = {
   "status.folders.other": "{count} folders",
   "status.actions": "{available}/{total} actions available",
   "error.close": "Close error",
+  "error.noAvailableAction": "No action is available for this project.",
 
   "toast.settingsSaved": "Settings updated",
   "toast.projectAdded": "Added: {name}",
@@ -45,6 +46,7 @@ export const en: Record<MessageKey, string> = {
   "toast.projectUpdated": "Project updated",
   "toast.metadataDeleted": "Metadata deleted: {name}",
   "toast.statusUpdated": "Status updated",
+  "toast.actionsUpdated": "Actions updated",
 
   "confirm.archive": "Archive «{name}»?",
   "confirm.unarchive": "Unarchive «{name}»?",
@@ -107,6 +109,8 @@ export const en: Record<MessageKey, string> = {
   "detail.unarchive": "Unarchive",
   "detail.deleteMetadata": "Delete metadata",
   "detail.deleteWarning": "Deleting metadata does not delete the folder or its files.",
+  "detail.configureActions": "Configure",
+  "detail.noVisibleActions": "No visible actions for this project.",
   "detail.opened.one": "Opened {count} time",
   "detail.opened.other": "Opened {count} times",
 
@@ -129,6 +133,17 @@ export const en: Record<MessageKey, string> = {
   "settings.theme.light": "Light",
   "settings.theme.dark": "Dark",
   "settings.generalHint": "Changes are applied when you save.",
+  "settings.actions": "Actions",
+  "settings.defaultAction": "Default action",
+  "settings.defaultActionAuto": "Automatic",
+  "settings.showAction": "Show",
+  "settings.shortcut": "Shortcut",
+  "settings.noShortcut": "No shortcut",
+  "settings.actionsHint": "Hidden actions do not appear in the project panel.",
+  "settings.duplicateShortcut": "Two actions cannot share the same shortcut.",
+
+  "projectActions.title": "Project actions",
+  "projectActions.hint": "Choose which actions are shown for this project.",
   "settings.close": "Close",
   "settings.fixedTabs": "Fixed tabs",
   "settings.fixedHint": "Choose which ones are shown and their order. “All” is always available.",

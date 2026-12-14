@@ -30,6 +30,8 @@ Scaffold funcional de Tauri 2 + Svelte 5 + SQLite:
 - Interface multilingüe: galego, inglés e idioma do sistema, configurable en
   Axustes → Xeral.
 - Temas claro, escuro e sistema, configurable en Axustes → Xeral.
+- Accións configurables: visibilidade global, atallos `1..9`, acción por
+  defecto e visibilidade específica por proxecto.
 - Escaneo de repos Git e carpetas con marcadores de tecnoloxía.
 - Probe Git: rama, dirty, ahead/behind e último commit.
 - Lanzador con `argv` arrays, detección de terminal e `PATH` do shell de login.
@@ -59,6 +61,25 @@ O botón ⚙ da barra lateral (ou `Ctrl+,`) abre o diálogo **Axustes**:
 
 A configuración gárdase na BD local baixo as claves `ui.locale`, `ui.theme`,
 `ui.tabs.hidden`, `ui.tabs.order` e `ui.tabs.custom`.
+
+## Accións
+
+En **Axustes → Accións** pódese:
+
+- Amosar ou agochar cada acción globalmente.
+- Asignar un atallo do `1` ao `9`.
+- Escoller a acción por defecto global (**Automática** ou unha acción concreta).
+
+No panel de detalle de cada proxecto, o botón **Configurar** da sección
+**Accións** permite agochar accións só para ese proxecto.
+
+A acción por defecto resólvese así:
+
+1. A acción por defecto do proxecto, se está visible e dispoñible.
+2. A acción por defecto global, se está visible e dispoñible.
+3. A primeira acción visible e dispoñible.
+
+As accións agochadas globalmente non se poden reactivar desde un proxecto.
 
 ## Requisitos
 

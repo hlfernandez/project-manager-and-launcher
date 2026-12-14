@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
+  ActionSettingsInput,
   ActionView,
   EnvironmentInfo,
   LaunchResult,
@@ -18,10 +19,14 @@ export const api = {
     invoke<Project>("archive_project", { id, archived }),
   setProjectTags: (id: number, tags: string[]) =>
     invoke<Project>("set_project_tags", { id, tags }),
+  setProjectHiddenActions: (projectId: number, hidden: string[]) =>
+    invoke<Project>("set_project_hidden_actions", { projectId, hidden }),
   deleteProject: (id: number) => invoke<void>("delete_project", { id }),
   refreshProject: (id: number) => invoke<Project>("refresh_project", { id }),
   refreshProjects: () => invoke<Project[]>("refresh_projects"),
   listActions: () => invoke<ActionView[]>("list_actions"),
+  updateActionSettings: (actions: ActionSettingsInput[]) =>
+    invoke<ActionView[]>("update_action_settings", { actions }),
   launchProject: (projectId: number, actionSlug: string) =>
     invoke<LaunchResult>("launch_project", { projectId, actionSlug }),
   scanRoots: (roots: string[] | null, maxDepth: number | null) =>

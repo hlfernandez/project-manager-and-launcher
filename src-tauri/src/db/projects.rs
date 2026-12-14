@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::path::Path;
 
 use rusqlite::{params, Connection, OptionalExtension, Row};
@@ -292,7 +293,57 @@ fn hydrate(
     project.exists = Path::new(&project.path).is_dir();
     project.tags = tags_for(connection, project.id)?;
     project.git = git_for(connection, project.id)?;
-    project.actions = actions.to_vec();
+
+    let hidden = hidden_actions_for(connection, project.id)?;
+    project.actions = actions
+        .iter()
+        .cloned()
+        .map(|mut action| {
+            action.visible = action.enabled && !hidden.contains(&action.slug);
+            action
+        })
+        .collect();
+    Ok(())
+}
+
+fn hidden_actions_for(
+    connection: &Connection,
+    project_id: i64,
+) -> Result<HashSet<String>, AppError> {
+    let mut statement = connection.prepare(
+        "SELECT action_slug
+         FROM project_hidden_actions
+         WHERE project_id = ?1",
+    )?;
+    let rows = statement.query_map([project_id], |row| row.get::<_, String>(0))?;
+
+    let mut hidden = HashSet::new();
+    for row in rows {
+        hidden.insert(row?);
+    }
+    Ok(hidden)
+}
+
+pub fn set_hidden_actions(
+    connection: &Connection,
+    project_id: i64,
+    hidden: &[String],
+) -> Result<(), AppError> {
+    let transaction = connection.unchecked_transaction()?;
+    transaction.execute(
+        "DELETE FROM project_hidden_actions WHERE project_id = ?1",
+        [project_id],
+    )?;
+
+    for slug in hidden {
+        transaction.execute(
+            "INSERT OR IGNORE INTO project_hidden_actions (project_id, action_slug)
+             VALUES (?1, ?2)",
+            params![project_id, slug],
+        )?;
+    }
+
+    transaction.commit()?;
     Ok(())
 }
 

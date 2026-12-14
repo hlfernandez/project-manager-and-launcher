@@ -32,6 +32,7 @@ export const gl = {
   "status.folders.other": "{count} carpetas",
   "status.actions": "{available}/{total} accións dispoñibles",
   "error.close": "Pechar erro",
+  "error.noAvailableAction": "Non hai ningunha acción dispoñible para este proxecto.",
 
   "toast.settingsSaved": "Axustes actualizados",
   "toast.projectAdded": "Engadido: {name}",
@@ -43,6 +44,7 @@ export const gl = {
   "toast.projectUpdated": "Proxecto actualizado",
   "toast.metadataDeleted": "Metadatos borrados: {name}",
   "toast.statusUpdated": "Estado actualizado",
+  "toast.actionsUpdated": "Accións actualizadas",
 
   "confirm.archive": "Arquivar «{name}»?",
   "confirm.unarchive": "Desarquivar «{name}»?",
@@ -105,6 +107,8 @@ export const gl = {
   "detail.unarchive": "Desarquivar",
   "detail.deleteMetadata": "Borrar metadatos",
   "detail.deleteWarning": "Borrar metadatos non borra a carpeta nin os ficheiros.",
+  "detail.configureActions": "Configurar",
+  "detail.noVisibleActions": "Non hai accións visibles para este proxecto.",
   "detail.opened.one": "Aberto {count} vez",
   "detail.opened.other": "Aberto {count} veces",
 
@@ -127,6 +131,17 @@ export const gl = {
   "settings.theme.light": "Claro",
   "settings.theme.dark": "Escuro",
   "settings.generalHint": "Os cambios aplícanse ao gardar.",
+  "settings.actions": "Accións",
+  "settings.defaultAction": "Acción por defecto",
+  "settings.defaultActionAuto": "Automática",
+  "settings.showAction": "Amosar",
+  "settings.shortcut": "Atallo",
+  "settings.noShortcut": "Sen atallo",
+  "settings.actionsHint": "As accións agochadas non aparecen no panel do proxecto.",
+  "settings.duplicateShortcut": "Non pode haber dous atallos iguais.",
+
+  "projectActions.title": "Accións do proxecto",
+  "projectActions.hint": "Escolle que accións se amosan neste proxecto.",
   "settings.close": "Pechar",
   "settings.fixedTabs": "Pestanas fixas",
   "settings.fixedHint": "Elixe cales se amosan e a súa orde. «Todos» está sempre dispoñible.",

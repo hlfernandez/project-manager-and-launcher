@@ -625,6 +625,18 @@ kbd {
   text-transform: uppercase;
 }
 
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.section-head h3 {
+  margin: 0;
+}
+
 .action-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -961,6 +973,36 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 5px;
+}
+
+.action-settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.action-settings-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.action-settings-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.shortcut-select {
+  width: auto;
+  min-width: 110px;
+  padding: 4px 7px;
 }
 
 .fixed-tab-row,
