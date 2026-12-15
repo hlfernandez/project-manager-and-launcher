@@ -27,3 +27,4 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 directories = "5"
 walkdir = "2"
 which = "7"
+url = "2"

@@ -23,6 +23,7 @@ export interface ActionView {
   sessionMode: "none" | "latest_session";
   shortcut: string | null;
   visible: boolean;
+  requiredUrlKeys: string[];
   available: boolean;
   reason: string | null;
 }
@@ -31,6 +32,21 @@ export interface ActionSettingsInput {
   slug: string;
   enabled: boolean;
   shortcut: string | null;
+}
+
+export interface ActionInput {
+  slug: string | null;
+  label: string;
+  kind: "direct" | "terminal";
+  argv: string[];
+  requires: string[];
+  sessionMode: "none" | "latest_session";
+}
+
+export interface ProjectUrl {
+  key: string;
+  label: string;
+  url: string;
 }
 
 export interface Project {
@@ -45,6 +61,7 @@ export interface Project {
   archived: boolean;
   notes: string;
   tags: string[];
+  urls: ProjectUrl[];
   defaultActionSlug: string | null;
   exists: boolean;
   lastOpenedAt: string | null;

@@ -4,7 +4,7 @@ use std::process::Command;
 use crate::error::AppError;
 use crate::models::{ActionRow, EnvironmentInfo, LaunchResult, ProjectView};
 
-use super::{environment, opencode, terminal};
+use super::{environment, opencode, placeholders, terminal};
 
 pub fn render(argv: &[String], project: &ProjectView) -> Vec<String> {
     let branch = project
@@ -15,12 +15,18 @@ pub fn render(argv: &[String], project: &ProjectView) -> Vec<String> {
 
     argv.iter()
         .map(|argument| {
-            argument
+            let mut rendered = argument
                 .replace("{path}", &project.path)
                 .replace("{name}", &project.name)
                 .replace("{branch}", branch)
                 .replace("{remote}", project.remote_url.as_deref().unwrap_or(""))
-                .replace("{id}", &project.id.to_string())
+                .replace("{id}", &project.id.to_string());
+
+            for url in &project.urls {
+                rendered = rendered.replace(&format!("{{url:{}}}", url.key), &url.url);
+            }
+
+            rendered
         })
         .collect()
 }
@@ -46,6 +52,14 @@ pub fn launch(
         if environment::resolve_command(environment, required).is_none() {
             return Err(AppError::msg(format!(
                 "Non se atopou o binario `{required}`"
+            )));
+        }
+    }
+
+    for key in placeholders::required_url_keys(&action.argv) {
+        if !project.urls.iter().any(|url| url.key == key) {
+            return Err(AppError::msg(format!(
+                "O proxecto non ten a URL `{key}`"
             )));
         }
     }
@@ -128,7 +142,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
-    use crate::models::GitSummary;
+    use crate::models::{GitSummary, ProjectUrl};
 
     fn project() -> ProjectView {
         ProjectView {
@@ -143,6 +157,7 @@ mod tests {
             archived: false,
             notes: String::new(),
             tags: Vec::new(),
+            urls: Vec::new(),
             default_action_slug: Some("opencode".to_string()),
             exists: true,
             last_opened_at: None,
@@ -186,6 +201,22 @@ mod tests {
                 "main",
                 "git@example.com:proxecto.git"
             ]
+        );
+    }
+
+    #[test]
+    fn replaces_url_placeholders() {
+        let mut project = project();
+        project.urls = vec![ProjectUrl {
+            key: "remote".to_string(),
+            label: "Remota".to_string(),
+            url: "https://example.com/proxecto".to_string(),
+        }];
+        let argv = vec!["xdg-open".to_string(), "{url:remote}".to_string()];
+
+        assert_eq!(
+            render(&argv, &project),
+            vec!["xdg-open", "https://example.com/proxecto"]
         );
     }
 

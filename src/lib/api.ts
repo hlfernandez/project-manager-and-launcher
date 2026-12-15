@@ -1,10 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
+  ActionInput,
   ActionSettingsInput,
   ActionView,
   EnvironmentInfo,
   LaunchResult,
   Project,
+  ProjectUrl,
   ScanSummary,
   UpdateProjectInput,
 } from "./types";
@@ -19,6 +21,8 @@ export const api = {
     invoke<Project>("archive_project", { id, archived }),
   setProjectTags: (id: number, tags: string[]) =>
     invoke<Project>("set_project_tags", { id, tags }),
+  setProjectUrls: (projectId: number, urls: ProjectUrl[]) =>
+    invoke<Project>("set_project_urls", { projectId, urls }),
   setProjectHiddenActions: (projectId: number, hidden: string[]) =>
     invoke<Project>("set_project_hidden_actions", { projectId, hidden }),
   deleteProject: (id: number) => invoke<void>("delete_project", { id }),
@@ -27,6 +31,9 @@ export const api = {
   listActions: () => invoke<ActionView[]>("list_actions"),
   updateActionSettings: (actions: ActionSettingsInput[]) =>
     invoke<ActionView[]>("update_action_settings", { actions }),
+  upsertAction: (input: ActionInput) => invoke<ActionView[]>("upsert_action", { input }),
+  deleteAction: (slug: string) => invoke<ActionView[]>("delete_action", { slug }),
+  resetAction: (slug: string) => invoke<ActionView[]>("reset_action", { slug }),
   launchProject: (projectId: number, actionSlug: string) =>
     invoke<LaunchResult>("launch_project", { projectId, actionSlug }),
   scanRoots: (roots: string[] | null, maxDepth: number | null) =>

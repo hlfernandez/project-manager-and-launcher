@@ -5,7 +5,7 @@ use tauri::State;
 
 use crate::db;
 use crate::error::AppError;
-use crate::models::{GitSummary, ProjectView, UpdateProjectInput};
+use crate::models::{GitSummary, ProjectUrlInput, ProjectView, UpdateProjectInput};
 use crate::services::{git, scanner};
 use crate::state::AppState;
 
@@ -136,6 +136,18 @@ pub fn set_project_tags(
     let connection = db::lock(&state.db)?;
     db::projects::set_tags(&connection, id, &tags)?;
     db::projects::get(&connection, id, &actions)
+}
+
+#[tauri::command]
+pub fn set_project_urls(
+    state: State<'_, AppState>,
+    project_id: i64,
+    urls: Vec<ProjectUrlInput>,
+) -> Result<ProjectView, AppError> {
+    let actions = super::actions::action_views(state.inner())?;
+    let connection = db::lock(&state.db)?;
+    db::projects::set_urls(&connection, project_id, &urls)?;
+    db::projects::get(&connection, project_id, &actions)
 }
 
 #[tauri::command]

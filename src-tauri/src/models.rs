@@ -45,8 +45,25 @@ pub struct ActionView {
     pub session_mode: String,
     pub shortcut: Option<String>,
     pub visible: bool,
+    pub required_url_keys: Vec<String>,
     pub available: bool,
     pub reason: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectUrl {
+    pub key: String,
+    pub label: String,
+    pub url: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectUrlInput {
+    pub key: String,
+    pub label: String,
+    pub url: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -63,6 +80,7 @@ pub struct ProjectView {
     pub archived: bool,
     pub notes: String,
     pub tags: Vec<String>,
+    pub urls: Vec<ProjectUrl>,
     pub default_action_slug: Option<String>,
     pub exists: bool,
     pub last_opened_at: Option<String>,
@@ -117,4 +135,15 @@ pub struct ActionSettingsInput {
     pub slug: String,
     pub enabled: bool,
     pub shortcut: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActionInput {
+    pub slug: Option<String>,
+    pub label: String,
+    pub kind: String,
+    pub argv: Vec<String>,
+    pub requires: Vec<String>,
+    pub session_mode: String,
 }

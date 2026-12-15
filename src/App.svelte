@@ -8,8 +8,9 @@
   import EmptyState from "./lib/components/EmptyState.svelte";
   import SettingsDialog from "./lib/components/SettingsDialog.svelte";
   import ProjectActionsDialog from "./lib/components/ProjectActionsDialog.svelte";
+  import ProjectUrlsDialog from "./lib/components/ProjectUrlsDialog.svelte";
   import { api } from "./lib/api";
-  import type { ActionSettingsInput, ActionView, Project } from "./lib/types";
+  import type { ActionInput, ActionSettingsInput, ActionView, Project, ProjectUrl } from "./lib/types";
   import { resolveDefaultAction } from "./lib/actions";
   import { errorMessage, normalize } from "./lib/utils";
   import {
@@ -53,6 +54,7 @@
   let defaultActionSlug = $state<string | null>(null);
   let settingsOpen = $state(false);
   let projectActionsOpen = $state(false);
+  let projectUrlsOpen = $state(false);
   let loading = $state(true);
   let busy = $state(false);
   let refreshing = $state(false);
@@ -127,6 +129,42 @@
     } catch (err) {
       error = errorMessage(err);
       return false;
+    }
+  }
+
+  async function saveActionDefinition(input: ActionInput): Promise<ActionView[]> {
+    try {
+      const next = await api.upsertAction(input);
+      actions = next;
+      await load();
+      return next;
+    } catch (err) {
+      error = errorMessage(err);
+      throw err;
+    }
+  }
+
+  async function deleteActionDefinition(slug: string): Promise<ActionView[]> {
+    try {
+      const next = await api.deleteAction(slug);
+      actions = next;
+      await load();
+      return next;
+    } catch (err) {
+      error = errorMessage(err);
+      throw err;
+    }
+  }
+
+  async function resetActionDefinition(slug: string): Promise<ActionView[]> {
+    try {
+      const next = await api.resetAction(slug);
+      actions = next;
+      await load();
+      return next;
+    } catch (err) {
+      error = errorMessage(err);
+      throw err;
     }
   }
 
@@ -269,6 +307,21 @@
     }
   }
 
+  async function saveProjectUrls(urls: ProjectUrl[]): Promise<boolean> {
+    if (!selected) return false;
+    const id = selected.id;
+    try {
+      const updated = await api.setProjectUrls(id, urls);
+      projects = projects.map((project) => (project.id === id ? updated : project));
+      projectUrlsOpen = false;
+      toast = t("toast.urlsUpdated");
+      return true;
+    } catch (err) {
+      error = errorMessage(err);
+      return false;
+    }
+  }
+
   async function archiveCurrent(): Promise<void> {
     if (!selected) return;
     const next = !selected.archived;
@@ -327,6 +380,13 @@
       target !== null &&
       (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT");
 
+    if (projectUrlsOpen) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        projectUrlsOpen = false;
+      }
+      return;
+    }
     if (projectActionsOpen) {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -513,6 +573,7 @@
           onDelete={() => void deleteCurrent()}
           onRefresh={() => void refreshCurrent()}
           onConfigureActions={() => (projectActionsOpen = true)}
+          onConfigureUrls={() => (projectUrlsOpen = true)}
         />
       {/key}
     {/if}
@@ -549,6 +610,9 @@
       {actions}
       defaultAction={defaultActionSlug ?? ""}
       {projects}
+      onSaveAction={saveActionDefinition}
+      onDeleteAction={deleteActionDefinition}
+      onResetAction={resetActionDefinition}
       onSave={saveSettings}
       onClose={() => (settingsOpen = false)}
     />
@@ -559,6 +623,14 @@
       project={selected}
       onSave={saveProjectActions}
       onClose={() => (projectActionsOpen = false)}
+    />
+  {/if}
+
+  {#if projectUrlsOpen && selected}
+    <ProjectUrlsDialog
+      project={selected}
+      onSave={saveProjectUrls}
+      onClose={() => (projectUrlsOpen = false)}
     />
   {/if}
 

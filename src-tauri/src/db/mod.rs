@@ -59,6 +59,10 @@ fn migrate(connection: &Connection) -> Result<(), AppError> {
             3,
             include_str!("../../migrations/0003_action_preferences.sql"),
         ),
+        (
+            4,
+            include_str!("../../migrations/0004_project_urls.sql"),
+        ),
     ];
 
     for (version, sql) in migrations {
@@ -100,7 +104,7 @@ mod tests {
             .unwrap();
 
         assert_eq!(actions, 4);
-        assert_eq!(migrations, 3);
+        assert_eq!(migrations, 4);
 
         let (label, session_mode, shortcut): (String, String, Option<String>) = connection
             .query_row(
@@ -119,6 +123,11 @@ mod tests {
             })
             .unwrap();
         assert_eq!(hidden_actions, 0);
+
+        let project_urls: i64 = connection
+            .query_row("SELECT COUNT(*) FROM project_urls", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(project_urls, 0);
 
         drop(connection);
         drop(database);

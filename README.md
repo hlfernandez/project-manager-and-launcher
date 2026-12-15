@@ -31,7 +31,9 @@ Scaffold funcional de Tauri 2 + Svelte 5 + SQLite:
   Axustes → Xeral.
 - Temas claro, escuro e sistema, configurable en Axustes → Xeral.
 - Accións configurables: visibilidade global, atallos `1..9`, acción por
-  defecto e visibilidade específica por proxecto.
+  defecto, accións propias e visibilidade específica por proxecto.
+- Varias URLs por proxecto (`remote`, `local` e claves personalizadas)
+  inxectables nas accións mediante placeholders.
 - Escaneo de repos Git e carpetas con marcadores de tecnoloxía.
 - Probe Git: rama, dirty, ahead/behind e último commit.
 - Lanzador con `argv` arrays, detección de terminal e `PATH` do shell de login.
@@ -69,6 +71,24 @@ En **Axustes → Accións** pódese:
 - Amosar ou agochar cada acción globalmente.
 - Asignar un atallo do `1` ao `9`.
 - Escoller a acción por defecto global (**Automática** ou unha acción concreta).
+- Crear, editar e borrar **accións propias**.
+- Editar as accións integradas e **restaurar** a súa definición orixinal.
+
+O editor de accións permite:
+
+- Tipo **directa** ou **terminal**.
+- Argumentos, un por liña.
+- Binarios requiridos.
+- Modo de sesión.
+- Presets para **Web remota**, **Web local**, **Abrir aplicación** e
+  **Comando no terminal**.
+
+Placeholders dispoñibles:
+
+```text
+{path} {name} {branch} {remote} {id}
+{url:remote} {url:local} {url:<clave>}
+```
 
 No panel de detalle de cada proxecto, o botón **Configurar** da sección
 **Accións** permite agochar accións só para ese proxecto.
@@ -80,6 +100,31 @@ A acción por defecto resólvese así:
 3. A primeira acción visible e dispoñible.
 
 As accións agochadas globalmente non se poden reactivar desde un proxecto.
+
+## URLs do proxecto
+
+Cada proxecto pode ter varias URLs identificadas por unha clave. Inicialmente
+ofrécense **Remota** (`remote`) e **Local** (`local`), e pódense engadir claves
+personalizadas como `docs` ou `demo`.
+
+- As URLs edítanse desde a sección **URLs** do panel de detalle.
+- As accións poden usar `{url:remote}`, `{url:local}` ou `{url:docs}`.
+- Se unha acción require unha URL que o proxecto non ten, aparece desactivada
+  cun motivo claro.
+
+Exemplo de acción propia para abrir a web remota:
+
+```text
+xdg-open
+{url:remote}
+```
+
+Outro exemplo, para abrir unha bóveda de Obsidian:
+
+```text
+obsidian
+obsidian://open?vault={name}
+```
 
 ## Requisitos
 

@@ -2,7 +2,7 @@ use tauri::State;
 
 use crate::db;
 use crate::error::AppError;
-use crate::models::{ActionSettingsInput, ActionView};
+use crate::models::{ActionInput, ActionSettingsInput, ActionView};
 use crate::state::AppState;
 
 pub(crate) fn action_views(state: &AppState) -> Result<Vec<ActionView>, AppError> {
@@ -29,6 +29,42 @@ pub fn update_action_settings(
     {
         let connection = db::lock(&state.db)?;
         db::actions::update_preferences(&connection, &actions)?;
+    }
+    action_views(state.inner())
+}
+
+#[tauri::command]
+pub fn upsert_action(
+    state: State<'_, AppState>,
+    input: ActionInput,
+) -> Result<Vec<ActionView>, AppError> {
+    {
+        let connection = db::lock(&state.db)?;
+        db::actions::upsert_action(&connection, &input)?;
+    }
+    action_views(state.inner())
+}
+
+#[tauri::command]
+pub fn delete_action(
+    state: State<'_, AppState>,
+    slug: String,
+) -> Result<Vec<ActionView>, AppError> {
+    {
+        let connection = db::lock(&state.db)?;
+        db::actions::delete_action(&connection, &slug)?;
+    }
+    action_views(state.inner())
+}
+
+#[tauri::command]
+pub fn reset_action(
+    state: State<'_, AppState>,
+    slug: String,
+) -> Result<Vec<ActionView>, AppError> {
+    {
+        let connection = db::lock(&state.db)?;
+        db::actions::reset_action(&connection, &slug)?;
     }
     action_views(state.inner())
 }

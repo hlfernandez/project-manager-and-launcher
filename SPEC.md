@@ -303,6 +303,15 @@ CREATE TABLE project_hidden_actions (
     PRIMARY KEY (project_id, action_slug)
 );
 
+CREATE TABLE project_urls (
+    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    key        TEXT NOT NULL,
+    label      TEXT NOT NULL,
+    url        TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (project_id, key)
+);
+
 CREATE TABLE scan_roots (
     id           INTEGER PRIMARY KEY,
     path         TEXT NOT NULL UNIQUE,
@@ -362,8 +371,8 @@ INSERT INTO settings (key, value) VALUES
     ('login_path',          '');
 ```
 
-As migracións incrementais engaden `session_mode` (0002) e `shortcut` +
-`project_hidden_actions` (0003).
+As migracións incrementais engaden `session_mode` (0002), `shortcut` +
+`project_hidden_actions` (0003) e `project_urls` (0004).
 
 ### 7.2. Regras de datos
 
@@ -532,6 +541,12 @@ O resumo Git é **cache**: se falla, gárdase `error` e a UI amosa “sen datos�
 - `kind = terminal`: `argv` execútase dentro do emulador de terminal configurado, co `cwd` do proxecto. Se `argv` está baleiro, ábrese un shell normal.
 - `requires`: binarios que deben existir. Se falta algún, a acción aparece desactivada cunha explicación.
 - `argv[0]` pode ser un nome no `PATH` ou unha ruta absoluta.
+- As accións propias pódense crear, editar e borrar. As integradas pódense
+  editar e restaurar, pero non borrar.
+- A restauración dunha acción integrada recupera label, kind, argv, requires,
+  sort_order e session_mode; conserva `enabled` e `shortcut`.
+- Se un `argv` usa `{url:clave}` e o proxecto non ten esa clave, a acción
+  aparece desactivada cun motivo.
 
 Placeholders substituídos literalmente en cada elemento de `argv` (nunca nunha string de shell):
 
@@ -541,6 +556,9 @@ Placeholders substituídos literalmente en cada elemento de `argv` (nunca nunha 
 {branch}  rama actual (pode ser baleira)
 {remote}  URL do remote origin (pode ser baleira)
 {id}      id numérico
+{url:remote}  URL remota do proxecto
+{url:local}   URL local do proxecto
+{url:<clave>} URL personalizada do proxecto
 ```
 
 ### 9.2. Accións integradas
@@ -868,6 +886,13 @@ O botón ⚙ do título «Catálogo» abre o diálogo **Axustes**. Tamén se abr
 - No detalle do proxecto, o botón **Configurar** abre un modal para agochar
   accións só dese proxecto. Gárdase en `project_hidden_actions`.
 - As accións agochadas globalmente non se poden reactivar por proxecto.
+- Editor de accións: crear/editar/borrar propias, editar/restaurar integradas,
+  tipo, `argv` un por liña, `requires`, modo de sesión e presets de Web remota,
+  Web local, abrir aplicación e terminal.
+- No detalle do proxecto, a sección **URLs** abre un xestor con presets
+  `remote`/`local`, claves personalizadas, etiqueta e URL.
+- As accións con `{url:clave}` quedan desactivadas se o proxecto non ten esa
+  clave.
 
 **Pestanas fixas**
 
@@ -928,11 +953,13 @@ créanse ao gardar a primeira vez.
 | `archive_project` | `id, archived: bool` | `ProjectView` |
 | `delete_project` | `id` | `()` |
 | `set_project_tags` | `id, tags: String[]` | `ProjectView` |
+| `set_project_urls` | `project_id, urls: ProjectUrlInput[]` | `ProjectView` |
 | `set_project_hidden_actions` | `project_id, hidden: String[]` | `ProjectView` |
 | `list_actions` | `()` | `ActionView[]` |
 | `update_action_settings` | `actions: ActionSettingsInput[]` | `ActionView[]` |
-| `upsert_action` | `ActionInput` | `ActionView` |
-| `reset_action` | `slug` | `ActionView` |
+| `upsert_action` | `ActionInput` | `ActionView[]` |
+| `delete_action` | `slug` | `ActionView[]` |
+| `reset_action` | `slug` | `ActionView[]` |
 | `launch_project` | `id, action_slug` | `LaunchResult` |
 | `scan_roots` | `root_ids?: i64[]` | `ScanSummary` |
 | `refresh_projects` | `()` | `ProjectView[]` |
@@ -958,6 +985,7 @@ type ProjectView = {
   archived: boolean;
   notes: string;
   tags: string[];
+  urls: ProjectUrl[];
   defaultActionSlug: string | null;
   exists: boolean;
   lastOpenedAt: string | null;
@@ -975,8 +1003,24 @@ type ActionAvailability = {
   label: string;
   enabled: boolean;
   visible: boolean;
+  requiredUrlKeys: string[];
   reason?: string;         // "Non se atopou o binario opencode"
   shortcut?: string;       // "4"
+};
+
+type ProjectUrl = {
+  key: string;
+  label: string;
+  url: string;
+};
+
+type ActionInput = {
+  slug: string | null;
+  label: string;
+  kind: "direct" | "terminal";
+  argv: string[];
+  requires: string[];
+  sessionMode: "none" | "latest_session";
 };
 
 type ActionSettingsInput = {
@@ -1061,6 +1105,10 @@ As configuracións normais (terminal, accións, orde, idioma, tema, pestanas do 
 
 - As accións son `argv` arrays. **Non se executa un shell** agás que unha acción custom o declare explicitamente (`shell: true`, fóra do MVP).
 - Os placeholders substitúense por elementos, non por concatenación de strings.
+- Validar placeholders ao gardar accións; as URLs de proxecto rexeitan
+  esquemas perigosos (`javascript`, `data`, `vbscript`).
+- As accións propias poden executar binarios locais; só se cargan desde a BD
+  local, nunca automaticamente desde directorios de proxectos.
 - Validar que `cwd` existe e é directorio antes de lanzar.
 - Non se usa o plugin `shell` de Tauri.
 - Capabilities mínimas:
@@ -1394,6 +1442,26 @@ Formato JSON:
   "kind": "terminal",
   "argv": [],
   "requires": []
+}
+```
+
+```json
+{
+  "slug": "web-remote",
+  "label": "Web remota",
+  "kind": "direct",
+  "argv": ["xdg-open", "{url:remote}"],
+  "requires": ["xdg-open"]
+}
+```
+
+```json
+{
+  "slug": "obsidian",
+  "label": "Obsidian",
+  "kind": "direct",
+  "argv": ["obsidian", "obsidian://open?vault={name}"],
+  "requires": ["obsidian"]
 }
 ```
 

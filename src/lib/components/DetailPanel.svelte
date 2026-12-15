@@ -21,6 +21,7 @@
     onDelete: () => void;
     onRefresh: () => void;
     onConfigureActions: () => void;
+    onConfigureUrls: () => void;
   }
 
   let {
@@ -31,6 +32,7 @@
     onDelete,
     onRefresh,
     onConfigureActions,
+    onConfigureUrls,
   }: Props = $props();
 
   let name = $state(untrack(() => project.name));
@@ -215,6 +217,27 @@
         <span class="field-label">{t("detail.remote")}</span>
         <code>{project.remoteUrl}</code>
       </div>
+    {/if}
+  </section>
+
+  <section class="detail-section">
+    <div class="section-head">
+      <h3>{t("detail.urls")}</h3>
+      <button class="mini-button" onclick={onConfigureUrls}>
+        {t("detail.configureUrls")}
+      </button>
+    </div>
+    {#if project.urls.length > 0}
+      <div class="url-list">
+        {#each project.urls as entry (entry.key)}
+          <div class="url-row">
+            <span class="url-label">{entry.label}</span>
+            <code class="url-value" title={entry.url}>{entry.url}</code>
+          </div>
+        {/each}
+      </div>
+    {:else}
+      <p class="muted small">{t("detail.noUrls")}</p>
     {/if}
   </section>
 

@@ -1,10 +1,12 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use rusqlite::{params, Connection, OptionalExtension, Row};
+use url::Url;
 
 use crate::error::AppError;
-use crate::models::{ActionView, GitSummary, ProjectView};
+use crate::models::{ActionView, GitSummary, ProjectUrl, ProjectUrlInput, ProjectView};
+use crate::services::placeholders;
 
 const SELECT_PROJECTS: &str = "SELECT id, path, name, kind, tech, remote_url, favorite, archived,
         notes, default_action_slug, last_opened_at, open_count
@@ -27,6 +29,7 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<ProjectView> {
         last_opened_at: row.get(10)?,
         open_count: row.get(11)?,
         tags: Vec::new(),
+        urls: Vec::new(),
         git: None,
         actions: Vec::new(),
     })
@@ -292,17 +295,120 @@ fn hydrate(
     project.display_path = display_path(&project.path);
     project.exists = Path::new(&project.path).is_dir();
     project.tags = tags_for(connection, project.id)?;
+    project.urls = urls_for(connection, project.id)?;
     project.git = git_for(connection, project.id)?;
 
+    let urls: HashMap<&str, &str> = project
+        .urls
+        .iter()
+        .map(|url| (url.key.as_str(), url.url.as_str()))
+        .collect();
     let hidden = hidden_actions_for(connection, project.id)?;
+
     project.actions = actions
         .iter()
         .cloned()
         .map(|mut action| {
             action.visible = action.enabled && !hidden.contains(&action.slug);
+
+            let missing: Vec<&str> = action
+                .required_url_keys
+                .iter()
+                .map(String::as_str)
+                .filter(|key| !urls.contains_key(*key))
+                .collect();
+            if !missing.is_empty() {
+                action.available = false;
+                let reason = format!("o proxecto non ten URL `{}`", missing.join("`, `"));
+                action.reason = Some(match action.reason.take() {
+                    Some(existing) => format!("{existing}; {reason}"),
+                    None => reason,
+                });
+            }
             action
         })
         .collect();
+    Ok(())
+}
+
+fn urls_for(connection: &Connection, project_id: i64) -> Result<Vec<ProjectUrl>, AppError> {
+    let mut statement = connection.prepare(
+        "SELECT key, label, url
+         FROM project_urls
+         WHERE project_id = ?1
+         ORDER BY sort_order, key",
+    )?;
+    let rows = statement.query_map([project_id], |row| {
+        Ok(ProjectUrl {
+            key: row.get(0)?,
+            label: row.get(1)?,
+            url: row.get(2)?,
+        })
+    })?;
+
+    let mut urls = Vec::new();
+    for row in rows {
+        urls.push(row?);
+    }
+    Ok(urls)
+}
+
+pub fn set_urls(
+    connection: &Connection,
+    project_id: i64,
+    urls: &[ProjectUrlInput],
+) -> Result<(), AppError> {
+    let mut keys = HashSet::new();
+
+    for entry in urls {
+        let key = entry.key.trim();
+        let label = entry.label.trim();
+        let raw_url = entry.url.trim();
+
+        if !placeholders::is_valid_key(key) {
+            return Err(AppError::msg(
+                "As claves de URL só poden conter minúsculas, números, guións e guións baixos",
+            ));
+        }
+        if !keys.insert(key.to_string()) {
+            return Err(AppError::msg(format!("A clave de URL `{key}` está duplicada")));
+        }
+        if label.is_empty() {
+            return Err(AppError::msg("As URLs deben ter unha etiqueta"));
+        }
+        if raw_url.is_empty() || raw_url.chars().any(|ch| ch.is_whitespace() || ch.is_control()) {
+            return Err(AppError::msg(format!("A URL de `{key}` non é válida")));
+        }
+        let parsed = Url::parse(raw_url)
+            .map_err(|_| AppError::msg(format!("A URL de `{key}` non é válida")))?;
+        if matches!(parsed.scheme(), "javascript" | "data" | "vbscript") {
+            return Err(AppError::msg(format!(
+                "O esquema da URL de `{key}` non está permitido"
+            )));
+        }
+    }
+
+    let transaction = connection.unchecked_transaction()?;
+    transaction.execute(
+        "DELETE FROM project_urls WHERE project_id = ?1",
+        [project_id],
+    )?;
+
+    for (index, entry) in urls.iter().enumerate() {
+        transaction.execute(
+            "INSERT INTO project_urls (project_id, key, label, url, sort_order)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![
+                project_id,
+                entry.key.trim(),
+                entry.label.trim(),
+                entry.url.trim(),
+                index as i64
+            ],
+        )?;
+    }
+
+    transaction.commit()?;
     Ok(())
 }
 
@@ -398,4 +504,63 @@ fn display_path(path: &str) -> String {
         }
     }
     path.to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rusqlite::Connection;
+
+    fn connection() -> Connection {
+        let connection = Connection::open_in_memory().unwrap();
+        super::super::migrate(&connection).unwrap();
+        connection
+    }
+
+    #[test]
+    fn stores_and_validates_project_urls() {
+        let connection = connection();
+        let id = insert(
+            &connection,
+            "/tmp/project-manager-url-test",
+            "url-test",
+            "folder",
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+
+        let urls = vec![
+            ProjectUrlInput {
+                key: "remote".to_string(),
+                label: "Remota".to_string(),
+                url: "https://example.com".to_string(),
+            },
+            ProjectUrlInput {
+                key: "local".to_string(),
+                label: "Local".to_string(),
+                url: "http://localhost:3000".to_string(),
+            },
+        ];
+        set_urls(&connection, id, &urls).unwrap();
+        let stored = urls_for(&connection, id).unwrap();
+        assert_eq!(stored.len(), 2);
+        assert_eq!(stored[0].key, "remote");
+        assert_eq!(stored[1].url, "http://localhost:3000");
+
+        let invalid_key = vec![ProjectUrlInput {
+            key: "Remote site".to_string(),
+            label: "Remota".to_string(),
+            url: "https://example.com".to_string(),
+        }];
+        assert!(set_urls(&connection, id, &invalid_key).is_err());
+
+        let dangerous = vec![ProjectUrlInput {
+            key: "remote".to_string(),
+            label: "Remota".to_string(),
+            url: "javascript:alert(1)".to_string(),
+        }];
+        assert!(set_urls(&connection, id, &dangerous).is_err());
+    }
 }

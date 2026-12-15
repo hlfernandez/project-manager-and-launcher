@@ -30,8 +30,10 @@ Functional Tauri 2 + Svelte 5 + SQLite scaffold:
 - Multilingual interface: Galician, English and system language, configurable
   in Settings → General.
 - Light, dark and system themes, configurable in Settings → General.
-- Configurable actions: global visibility, `1..9` shortcuts, default action
-  and per-project visibility.
+- Configurable actions: global visibility, `1..9` shortcuts, default action,
+  custom actions and per-project visibility.
+- Multiple project URLs (`remote`, `local` and custom keys) injectable into
+  actions through placeholders.
 - Scan Git repositories and folders using technology markers.
 - Git probe: branch, dirty state, ahead/behind and last commit.
 - Launcher using `argv` arrays, terminal detection and the login shell's `PATH`.
@@ -69,6 +71,24 @@ In **Settings → Actions** you can:
 - Show or hide each action globally.
 - Assign a shortcut from `1` to `9`.
 - Choose the global default action (**Automatic** or a specific action).
+- Create, edit and delete **custom actions**.
+- Edit built-in actions and **restore** their original definition.
+
+The action editor supports:
+
+- **Direct** or **terminal** kind.
+- Arguments, one per line.
+- Required binaries.
+- Session mode.
+- Presets for **Remote web**, **Local web**, **Open application** and
+  **Terminal command**.
+
+Available placeholders:
+
+```text
+{path} {name} {branch} {remote} {id}
+{url:remote} {url:local} {url:<key>}
+```
 
 In each project's detail panel, the **Configure** button in the **Actions**
 section lets you hide actions for that project only.
@@ -80,6 +100,31 @@ The default action is resolved as follows:
 3. The first visible and available action.
 
 Actions hidden globally cannot be re-enabled from a project.
+
+## Project URLs
+
+Each project can have several URLs identified by a key. **Remote** (`remote`)
+and **Local** (`local`) are offered initially, and custom keys such as `docs`
+or `demo` can be added.
+
+- URLs are edited from the **URLs** section of the detail panel.
+- Actions can use `{url:remote}`, `{url:local}` or `{url:docs}`.
+- If an action requires a URL the project does not have, it appears disabled
+  with a clear reason.
+
+Example custom action to open the remote website:
+
+```text
+xdg-open
+{url:remote}
+```
+
+Another example, to open an Obsidian vault:
+
+```text
+obsidian
+obsidian://open?vault={name}
+```
 
 ## Requirements
 
