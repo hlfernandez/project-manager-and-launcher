@@ -11,6 +11,11 @@ mod services;
 mod state;
 
 pub fn run() {
+    if std::env::args().any(|arg| arg == "--version" || arg == "-V") {
+        println!("Project Manager {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             handle_cli_args(app, &argv);

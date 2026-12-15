@@ -171,6 +171,21 @@ erro e non se aplican cambios destrutivos.
 O contrato formal está en
 [`docs/action-pack.schema.json`](./docs/action-pack.schema.json).
 
+## Versión
+
+A versión aparece en **Axustes → Xeral** e na barra de estado. Desde terminal:
+
+```bash
+project-manager --version
+```
+
+Para actualizar todas as fontes de versión:
+
+```bash
+./scripts/set-version.sh 1.2.0
+git tag -a v1.2.0 -m "v1.2.0"
+```
+
 ## Requisitos
 
 - Ubuntu/Kubuntu 24.04 con KDE Plasma (Wayland ou X11).
@@ -202,13 +217,13 @@ caché. O resultado é:
 src-tauri/target/release/bundle/deb/*.deb
 ```
 
-O nome actual do paquete é `Project Manager_0.1.0_amd64.deb`.
+O nome actual do paquete é `Project Manager_1.1.0_amd64.deb`.
 
 O script tamén copia os artefactos a `dist/`:
 
 ```text
 dist/project-manager
-dist/Project Manager_0.1.0_amd64.deb
+dist/Project Manager_1.1.0_amd64.deb
 ```
 
 O `dist/` está ignorado por git; é para uso local.

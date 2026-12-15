@@ -18,6 +18,7 @@
     config: TabsConfig;
     locale: LocalePreference;
     theme: ThemePreference;
+    version: string;
     actions: ActionView[];
     defaultAction: string;
     projects: Project[];
@@ -38,6 +39,7 @@
     config,
     locale,
     theme,
+    version,
     actions,
     defaultAction,
     projects,
@@ -447,6 +449,9 @@
           </select>
         </label>
         <p class="modal-hint">{t("settings.generalHint")}</p>
+        {#if version}
+          <p class="version-line">Project Manager v{version}</p>
+        {/if}
       </section>
 
       <section class="modal-section">

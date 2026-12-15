@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { getVersion } from "@tauri-apps/api/app";
   import { listen } from "@tauri-apps/api/event";
   import { open } from "@tauri-apps/plugin-dialog";
   import Sidebar from "./lib/components/Sidebar.svelte";
@@ -52,6 +53,7 @@
   let filter = $state("all");
   let tabsConfig = $state<TabsConfig>(DEFAULT_TABS);
   let defaultActionSlug = $state<string | null>(null);
+  let appVersion = $state("");
   let settingsOpen = $state(false);
   let projectActionsOpen = $state(false);
   let projectUrlsOpen = $state(false);
@@ -488,6 +490,13 @@
 
   onMount(() => {
     void loadPreferences();
+    void getVersion()
+      .then((version) => {
+        appVersion = version;
+      })
+      .catch(() => {
+        // A versión é informativa; non debe impedir o arranque.
+      });
     void load().then(() => void refreshProjects(true));
     let unlisten: (() => void) | null = null;
     void listen<number>("project://added", () => {
@@ -628,6 +637,12 @@
         })}
       </span>
     {/if}
+    {#if appVersion}
+      {#if actions.length === 0}
+        <span class="status-spacer"></span>
+      {/if}
+      <span class="status-version">v{appVersion}</span>
+    {/if}
   </footer>
 
   {#if toast}
@@ -639,6 +654,7 @@
       config={tabsConfig}
       locale={currentLocalePreference()}
       theme={currentThemePreference()}
+      version={appVersion}
       {actions}
       defaultAction={defaultActionSlug ?? ""}
       {projects}

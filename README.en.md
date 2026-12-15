@@ -169,6 +169,22 @@ no destructive changes are applied.
 The formal contract is in
 [`docs/action-pack.schema.json`](./docs/action-pack.schema.json).
 
+## Version
+
+The version is shown in **Settings → General** and in the status bar. From a
+terminal:
+
+```bash
+project-manager --version
+```
+
+To update all version sources:
+
+```bash
+./scripts/set-version.sh 1.2.0
+git tag -a v1.2.0 -m "v1.2.0"
+```
+
 ## Requirements
 
 - Ubuntu/Kubuntu 24.04 with KDE Plasma (Wayland or X11).
@@ -201,13 +217,13 @@ the cache. The result is:
 src-tauri/target/release/bundle/deb/*.deb
 ```
 
-The current package name is `Project Manager_0.1.0_amd64.deb`.
+The current package name is `Project Manager_1.1.0_amd64.deb`.
 
 The script also copies the artifacts to `dist/`:
 
 ```text
 dist/project-manager
-dist/Project Manager_0.1.0_amd64.deb
+dist/Project Manager_1.1.0_amd64.deb
 ```
 
 `dist/` is ignored by git; it is for local use.

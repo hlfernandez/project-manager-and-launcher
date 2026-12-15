@@ -1388,6 +1388,19 @@ src-tauri/target/release/bundle/appimage/Project Manager_<version>_amd64.AppImag
 src-tauri/target/release/bundle/deb/project-manager_<version>_amd64.deb
 ```
 
+### 19.1. Versionado
+
+- Fonte de verdade para o empaquetado: `src-tauri/tauri.conf.json`.
+- Versión da CLI: `src-tauri/Cargo.toml` (`CARGO_PKG_VERSION`).
+- Versión de frontend/tooling: `package.json`.
+- SemVer (`MAJOR.MINOR.PATCH`) e tag Git `vX.Y.Z`.
+- `scripts/set-version.sh <version>` actualiza os tres manifestos e os nomes de
+  paquete dos READMEs.
+- `Cargo.lock` actualízase ao compilar.
+- A UI le a versión con `getVersion()` e amósaa en Axustes → Xeral e na barra
+  de estado.
+- `project-manager --version` imprime a versión da CLI.
+
 `tauri.conf.json` (resumo):
 
 ```json
