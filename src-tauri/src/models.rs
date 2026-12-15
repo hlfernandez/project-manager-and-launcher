@@ -29,6 +29,10 @@ pub struct ActionRow {
     pub sort_order: i64,
     pub session_mode: String,
     pub shortcut: Option<String>,
+    pub source: String,
+    pub project_id: Option<i64>,
+    pub pack_id: Option<String>,
+    pub pack_name: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -44,6 +48,10 @@ pub struct ActionView {
     pub sort_order: i64,
     pub session_mode: String,
     pub shortcut: Option<String>,
+    pub source: String,
+    pub project_id: Option<i64>,
+    pub pack_id: Option<String>,
+    pub pack_name: Option<String>,
     pub visible: bool,
     pub required_url_keys: Vec<String>,
     pub available: bool,
@@ -87,6 +95,19 @@ pub struct ProjectView {
     pub open_count: i64,
     pub git: Option<GitSummary>,
     pub actions: Vec<ActionView>,
+    pub packs: Vec<ProjectActionPackView>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectActionPackView {
+    pub id: String,
+    pub name: String,
+    pub version: Option<String>,
+    pub path: String,
+    pub enabled: bool,
+    pub error: Option<String>,
+    pub action_count: i64,
 }
 
 #[derive(Debug, Clone, Serialize)]

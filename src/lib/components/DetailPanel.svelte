@@ -166,6 +166,9 @@
             <span class="action-kind">
               {action.kind === "terminal" ? t("detail.actionKindTerminal") : t("detail.actionKindApp")}
               {#if action.shortcut} · {action.shortcut}{/if}
+              {#if action.source === "project-pack" && action.packName}
+                · {action.packName}
+              {/if}
             </span>
           </button>
         {/each}

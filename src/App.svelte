@@ -250,7 +250,10 @@
     if (!project) return;
     try {
       const result = await api.launchProject(project.id, slug);
-      const label = actions.find((action) => action.slug === slug)?.label ?? slug;
+      const label =
+        project.actions.find((action) => action.slug === slug)?.label ??
+        actions.find((action) => action.slug === slug)?.label ??
+        slug;
       if (slug === "opencode") {
         toast = result.opencodeSession
           ? t("toast.opencodeContinue", { name: project.name })
@@ -315,6 +318,35 @@
       projects = projects.map((project) => (project.id === id ? updated : project));
       projectUrlsOpen = false;
       toast = t("toast.urlsUpdated");
+      return true;
+    } catch (err) {
+      error = errorMessage(err);
+      return false;
+    }
+  }
+
+  async function toggleProjectActionPack(packId: string, enabled: boolean): Promise<boolean> {
+    if (!selected) return false;
+    const id = selected.id;
+    try {
+      const updated = await api.setProjectActionPackEnabled(packId, enabled);
+      projects = projects.map((project) => (project.id === id ? updated : project));
+      return true;
+    } catch (err) {
+      error = errorMessage(err);
+      return false;
+    }
+  }
+
+  async function reloadActionPacks(): Promise<boolean> {
+    try {
+      const errors = await api.reloadProjectActionPacks();
+      await load();
+      if (errors.length > 0) {
+        error = errors.join("\n");
+        return false;
+      }
+      toast = t("toast.actionPacksReloaded");
       return true;
     } catch (err) {
       error = errorMessage(err);
@@ -622,6 +654,8 @@
     <ProjectActionsDialog
       project={selected}
       onSave={saveProjectActions}
+      onTogglePack={toggleProjectActionPack}
+      onReloadPacks={reloadActionPacks}
       onClose={() => (projectActionsOpen = false)}
     />
   {/if}

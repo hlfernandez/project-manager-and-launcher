@@ -5,7 +5,9 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 use url::Url;
 
 use crate::error::AppError;
-use crate::models::{ActionView, GitSummary, ProjectUrl, ProjectUrlInput, ProjectView};
+use crate::models::{
+    ActionView, GitSummary, ProjectActionPackView, ProjectUrl, ProjectUrlInput, ProjectView,
+};
 use crate::services::placeholders;
 
 const SELECT_PROJECTS: &str = "SELECT id, path, name, kind, tech, remote_url, favorite, archived,
@@ -32,6 +34,7 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<ProjectView> {
         urls: Vec::new(),
         git: None,
         actions: Vec::new(),
+        packs: Vec::new(),
     })
 }
 
@@ -297,6 +300,7 @@ fn hydrate(
     project.tags = tags_for(connection, project.id)?;
     project.urls = urls_for(connection, project.id)?;
     project.git = git_for(connection, project.id)?;
+    project.packs = packs_for(connection, project.id)?;
 
     let urls: HashMap<&str, &str> = project
         .urls
@@ -307,6 +311,9 @@ fn hydrate(
 
     project.actions = actions
         .iter()
+        .filter(|action| {
+            action.project_id.is_none() || action.project_id == Some(project.id)
+        })
         .cloned()
         .map(|mut action| {
             action.visible = action.enabled && !hidden.contains(&action.slug);
@@ -351,6 +358,38 @@ fn urls_for(connection: &Connection, project_id: i64) -> Result<Vec<ProjectUrl>,
         urls.push(row?);
     }
     Ok(urls)
+}
+
+fn packs_for(
+    connection: &Connection,
+    project_id: i64,
+) -> Result<Vec<ProjectActionPackView>, AppError> {
+    let mut statement = connection.prepare(
+        "SELECT p.id, p.name, p.version, p.path, p.enabled, p.error,
+                COUNT(a.slug) AS action_count
+         FROM project_action_packs p
+         LEFT JOIN actions a ON a.pack_id = p.id
+         WHERE p.project_id = ?1
+         GROUP BY p.id
+         ORDER BY p.name",
+    )?;
+    let rows = statement.query_map([project_id], |row| {
+        Ok(ProjectActionPackView {
+            id: row.get(0)?,
+            name: row.get(1)?,
+            version: row.get(2)?,
+            path: row.get(3)?,
+            enabled: row.get::<_, i64>(4)? != 0,
+            error: row.get(5)?,
+            action_count: row.get(6)?,
+        })
+    })?;
+
+    let mut packs = Vec::new();
+    for row in rows {
+        packs.push(row?);
+    }
+    Ok(packs)
 }
 
 pub fn set_urls(

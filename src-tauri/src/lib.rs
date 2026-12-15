@@ -36,6 +36,17 @@ pub fn run() {
                         db::scan_roots::ensure_default(&conn, &default_root)?;
                     }
                 }
+
+                match services::action_packs::reload(&conn, &paths.config_dir) {
+                    Ok(errors) => {
+                        for error in errors {
+                            tracing::warn!("{error}");
+                        }
+                    }
+                    Err(error) => {
+                        tracing::warn!(%error, "non se puideron cargar os packs de accións");
+                    }
+                }
             }
 
             app.manage(AppState::new(database, paths));
@@ -63,6 +74,8 @@ pub fn run() {
             commands::actions::upsert_action,
             commands::actions::delete_action,
             commands::actions::reset_action,
+            commands::action_packs::reload_project_action_packs,
+            commands::action_packs::set_project_action_pack_enabled,
             commands::launch::launch_project,
             commands::scan::scan_roots,
             commands::settings::get_settings,

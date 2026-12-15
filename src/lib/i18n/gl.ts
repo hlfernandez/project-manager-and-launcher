@@ -46,6 +46,7 @@ export const gl = {
   "toast.statusUpdated": "Estado actualizado",
   "toast.actionsUpdated": "Accións actualizadas",
   "toast.urlsUpdated": "URLs actualizadas",
+  "toast.actionPacksReloaded": "Packs de accións recargados",
 
   "confirm.archive": "Arquivar «{name}»?",
   "confirm.unarchive": "Desarquivar «{name}»?",
@@ -196,6 +197,12 @@ export const gl = {
 
   "projectActions.title": "Accións do proxecto",
   "projectActions.hint": "Escolle que accións se amosan neste proxecto.",
+  "projectActions.packs": "Packs do proxecto",
+  "projectActions.packsHint": "As accións dos packs veñen definidas en ficheiros e son de só lectura.",
+  "projectActions.reloadPacks": "Recargar packs",
+  "projectActions.enablePack": "Activar pack",
+  "projectActions.actionCount": "accións: {count}",
+  "projectActions.noPacks": "Non hai packs para este proxecto.",
   "settings.close": "Pechar",
   "settings.fixedTabs": "Pestanas fixas",
   "settings.fixedHint": "Elixe cales se amosan e a súa orde. «Todos» está sempre dispoñible.",

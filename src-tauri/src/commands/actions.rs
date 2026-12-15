@@ -18,7 +18,10 @@ pub(crate) fn action_views(state: &AppState) -> Result<Vec<ActionView>, AppError
 
 #[tauri::command]
 pub fn list_actions(state: State<'_, AppState>) -> Result<Vec<ActionView>, AppError> {
-    action_views(state.inner())
+    Ok(action_views(state.inner())?
+        .into_iter()
+        .filter(|action| action.project_id.is_none())
+        .collect())
 }
 
 #[tauri::command]

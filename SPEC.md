@@ -252,6 +252,10 @@ CREATE TABLE actions (
     builtin       INTEGER NOT NULL DEFAULT 0 CHECK (builtin IN (0, 1)),
     sort_order    INTEGER NOT NULL DEFAULT 0,
     shortcut      TEXT,
+    source        TEXT NOT NULL DEFAULT 'custom'
+                    CHECK (source IN ('builtin', 'custom', 'project-pack')),
+    project_id    INTEGER REFERENCES projects(id) ON DELETE CASCADE,
+    pack_id       TEXT REFERENCES project_action_packs(id) ON DELETE CASCADE,
     created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     updated_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
@@ -310,6 +314,17 @@ CREATE TABLE project_urls (
     url        TEXT NOT NULL,
     sort_order INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (project_id, key)
+);
+
+CREATE TABLE project_action_packs (
+    id         TEXT PRIMARY KEY,
+    name       TEXT NOT NULL,
+    version    TEXT,
+    path       TEXT NOT NULL UNIQUE,
+    project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE,
+    enabled    INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+    loaded_at  TEXT,
+    error      TEXT
 );
 
 CREATE TABLE scan_roots (
@@ -372,7 +387,8 @@ INSERT INTO settings (key, value) VALUES
 ```
 
 As migracións incrementais engaden `session_mode` (0002), `shortcut` +
-`project_hidden_actions` (0003) e `project_urls` (0004).
+`project_hidden_actions` (0003), `project_urls` (0004) e
+`project_action_packs` + `source`/`project_id`/`pack_id` (0005).
 
 ### 7.2. Regras de datos
 
@@ -589,7 +605,46 @@ Placeholders substituídos literalmente en cada elemento de `argv` (nunca nunha 
 - Visibilidade global: `enabled`. Visibilidade por proxecto: a acción é visible
   se está globalmente activa e non está en `project_hidden_actions`.
 
-### 9.3. Detección de terminal
+### 9.3. Packs de accións por proxecto
+
+Directorio:
+
+```text
+~/.config/project-manager/action-packs/*.json
+```
+
+Cada pack asóciase a un proxecto pola súa ruta canónica:
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "sing-web-actions",
+  "name": "Accións de Sing Web",
+  "version": "1.0.0",
+  "projectPath": "/home/usuario/proxectos/sing-web",
+  "actions": [
+    {
+      "slug": "web-remote",
+      "label": "Web remota",
+      "kind": "direct",
+      "argv": ["xdg-open", "{url:remote}"],
+      "requires": ["xdg-open"]
+    }
+  ]
+}
+```
+
+- As accións do pack só aparecen no proxecto indicado.
+- Son de só lectura na UI; a fonte de verdade é o JSON.
+- O pack pódese activar/desactivar desde o proxecto.
+- As accións gárdanse en `actions` con `source = 'project-pack'`,
+  `project_id` e `pack_id`.
+- O slug interno é `pack:<pack_id>:<slug>` para evitar colisións.
+- Se o pack está desactivado, as súas accións aparecen como non activas.
+- Ao recargar, actualízanse as definicións; as accións que desaparecen do JSON
+  elimínanse. Se o JSON é inválido, non se aplican cambios destrutivos.
+
+### 9.4. Detección de terminal
 
 Configuración `terminal_emulator`:
 
@@ -893,6 +948,12 @@ O botón ⚙ do título «Catálogo» abre o diálogo **Axustes**. Tamén se abr
   `remote`/`local`, claves personalizadas, etiqueta e URL.
 - As accións con `{url:clave}` quedan desactivadas se o proxecto non ten esa
   clave.
+- **Packs por proxecto**:
+  - lidos desde `~/.config/project-manager/action-packs/*.json`;
+  - asociados por ruta canónica;
+  - accións de só lectura con etiqueta do pack;
+  - checkbox para activar/desactivar o pack;
+  - botón **Recargar packs** con erros visibles.
 
 **Pestanas fixas**
 
@@ -960,6 +1021,8 @@ créanse ao gardar a primeira vez.
 | `upsert_action` | `ActionInput` | `ActionView[]` |
 | `delete_action` | `slug` | `ActionView[]` |
 | `reset_action` | `slug` | `ActionView[]` |
+| `reload_project_action_packs` | `()` | `String[]` |
+| `set_project_action_pack_enabled` | `pack_id, enabled` | `ProjectView` |
 | `launch_project` | `id, action_slug` | `LaunchResult` |
 | `scan_roots` | `root_ids?: i64[]` | `ScanSummary` |
 | `refresh_projects` | `()` | `ProjectView[]` |
@@ -992,6 +1055,7 @@ type ProjectView = {
   openCount: number;
   git: GitSummary | null;
   actions: ActionAvailability[];
+  packs: ProjectActionPack[];
 };
 ```
 
@@ -1004,8 +1068,22 @@ type ActionAvailability = {
   enabled: boolean;
   visible: boolean;
   requiredUrlKeys: string[];
+  source: "builtin" | "custom" | "project-pack";
+  projectId: number | null;
+  packId: string | null;
+  packName: string | null;
   reason?: string;         // "Non se atopou o binario opencode"
   shortcut?: string;       // "4"
+};
+
+type ProjectActionPack = {
+  id: string;
+  name: string;
+  version: string | null;
+  path: string;
+  enabled: boolean;
+  error: string | null;
+  actionCount: number;
 };
 
 type ProjectUrl = {
@@ -1109,6 +1187,9 @@ As configuracións normais (terminal, accións, orde, idioma, tema, pestanas do 
   esquemas perigosos (`javascript`, `data`, `vbscript`).
 - As accións propias poden executar binarios locais; só se cargan desde a BD
   local, nunca automaticamente desde directorios de proxectos.
+- Os packs de accións só se len desde
+  `~/.config/project-manager/action-packs/`; nunca desde un proxecto.
+  Son declarativos, de só lectura e non poden conter código.
 - Validar que `cwd` existe e é directorio antes de lanzar.
 - Non se usa o plugin `shell` de Tauri.
 - Capabilities mínimas:

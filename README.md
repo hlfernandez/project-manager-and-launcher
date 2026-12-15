@@ -34,6 +34,8 @@ Scaffold funcional de Tauri 2 + Svelte 5 + SQLite:
   defecto, accións propias e visibilidade específica por proxecto.
 - Varias URLs por proxecto (`remote`, `local` e claves personalizadas)
   inxectables nas accións mediante placeholders.
+- Packs de accións por proxecto definidos en JSON, de só lectura e activables
+  desde o proxecto.
 - Escaneo de repos Git e carpetas con marcadores de tecnoloxía.
 - Probe Git: rama, dirty, ahead/behind e último commit.
 - Lanzador con `argv` arrays, detección de terminal e `PATH` do shell de login.
@@ -125,6 +127,49 @@ Outro exemplo, para abrir unha bóveda de Obsidian:
 obsidian
 obsidian://open?vault={name}
 ```
+
+## Packs de accións por proxecto
+
+Ademais das accións globais creadas en Axustes, un proxecto pode ter accións
+propias definidas nun pack JSON:
+
+```text
+~/.config/project-manager/action-packs/sing-web.json
+```
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "sing-web-actions",
+  "name": "Accións de Sing Web",
+  "version": "1.0.0",
+  "projectPath": "/home/hlfernandez/Investigacion/SING/Web/sing-web",
+  "actions": [
+    {
+      "slug": "web-remote",
+      "label": "Web remota",
+      "kind": "direct",
+      "argv": ["xdg-open", "{url:remote}"],
+      "requires": ["xdg-open"]
+    }
+  ]
+}
+```
+
+- O pack asóciase ao proxecto pola **ruta canónica** (`projectPath`), non polo
+  nome do ficheiro.
+- As accións do pack só aparecen nese proxecto.
+- Son de **só lectura**: edítanse no JSON, non na UI.
+- Desde o diálogo de accións do proxecto pódese activar/desactivar o pack e
+  recargar os packs.
+- O ficheiro pode ter unha ou varias accións.
+- As accións globais seguen creándose e editándose en **Axustes → Accións**.
+
+Se o pack ten un JSON inválido ou apunta a unha ruta inexistente, amósase o
+erro e non se aplican cambios destrutivos.
+
+O contrato formal está en
+[`docs/action-pack.schema.json`](./docs/action-pack.schema.json).
 
 ## Requisitos
 

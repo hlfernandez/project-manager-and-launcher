@@ -48,6 +48,7 @@ export const en: Record<MessageKey, string> = {
   "toast.statusUpdated": "Status updated",
   "toast.actionsUpdated": "Actions updated",
   "toast.urlsUpdated": "URLs updated",
+  "toast.actionPacksReloaded": "Action packs reloaded",
 
   "confirm.archive": "Archive «{name}»?",
   "confirm.unarchive": "Unarchive «{name}»?",
@@ -198,6 +199,12 @@ export const en: Record<MessageKey, string> = {
 
   "projectActions.title": "Project actions",
   "projectActions.hint": "Choose which actions are shown for this project.",
+  "projectActions.packs": "Project packs",
+  "projectActions.packsHint": "Pack actions are defined in files and are read-only.",
+  "projectActions.reloadPacks": "Reload packs",
+  "projectActions.enablePack": "Enable pack",
+  "projectActions.actionCount": "actions: {count}",
+  "projectActions.noPacks": "There are no packs for this project.",
   "settings.close": "Close",
   "settings.fixedTabs": "Fixed tabs",
   "settings.fixedHint": "Choose which ones are shown and their order. “All” is always available.",

@@ -1,3 +1,4 @@
+pub mod action_packs;
 pub mod actions;
 pub mod projects;
 pub mod scan_roots;
@@ -63,6 +64,10 @@ fn migrate(connection: &Connection) -> Result<(), AppError> {
             4,
             include_str!("../../migrations/0004_project_urls.sql"),
         ),
+        (
+            5,
+            include_str!("../../migrations/0005_project_action_packs.sql"),
+        ),
     ];
 
     for (version, sql) in migrations {
@@ -104,7 +109,7 @@ mod tests {
             .unwrap();
 
         assert_eq!(actions, 4);
-        assert_eq!(migrations, 4);
+        assert_eq!(migrations, 5);
 
         let (label, session_mode, shortcut): (String, String, Option<String>) = connection
             .query_row(
@@ -128,6 +133,13 @@ mod tests {
             .query_row("SELECT COUNT(*) FROM project_urls", [], |row| row.get(0))
             .unwrap();
         assert_eq!(project_urls, 0);
+
+        let project_action_packs: i64 = connection
+            .query_row("SELECT COUNT(*) FROM project_action_packs", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(project_action_packs, 0);
 
         drop(connection);
         drop(database);

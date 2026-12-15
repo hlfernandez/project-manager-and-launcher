@@ -1,3 +1,4 @@
+pub mod action_packs;
 pub mod actions;
 pub mod launch;
 pub mod projects;

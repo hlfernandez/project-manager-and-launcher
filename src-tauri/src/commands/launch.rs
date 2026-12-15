@@ -19,6 +19,13 @@ pub fn launch_project(
         let connection = db::lock(&state.db)?;
         let project = db::projects::get(&connection, project_id, &actions)?;
         let action = db::actions::get_row(&connection, &action_slug)?;
+        if let Some(action_project_id) = action.project_id {
+            if action_project_id != project_id {
+                return Err(AppError::msg(
+                    "A acción pertence a outro proxecto",
+                ));
+            }
+        }
         (project, action)
     };
 

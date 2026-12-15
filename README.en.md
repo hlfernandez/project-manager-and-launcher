@@ -34,6 +34,7 @@ Functional Tauri 2 + Svelte 5 + SQLite scaffold:
   custom actions and per-project visibility.
 - Multiple project URLs (`remote`, `local` and custom keys) injectable into
   actions through placeholders.
+- Per-project JSON action packs, read-only and toggleable from the project.
 - Scan Git repositories and folders using technology markers.
 - Git probe: branch, dirty state, ahead/behind and last commit.
 - Launcher using `argv` arrays, terminal detection and the login shell's `PATH`.
@@ -125,6 +126,48 @@ Another example, to open an Obsidian vault:
 obsidian
 obsidian://open?vault={name}
 ```
+
+## Per-project action packs
+
+In addition to the global actions created in Settings, a project can have its
+own actions defined in a JSON pack:
+
+```text
+~/.config/project-manager/action-packs/sing-web.json
+```
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "sing-web-actions",
+  "name": "Sing Web actions",
+  "version": "1.0.0",
+  "projectPath": "/home/hlfernandez/Investigacion/SING/Web/sing-web",
+  "actions": [
+    {
+      "slug": "web-remote",
+      "label": "Remote web",
+      "kind": "direct",
+      "argv": ["xdg-open", "{url:remote}"],
+      "requires": ["xdg-open"]
+    }
+  ]
+}
+```
+
+- The pack is associated with the project by its **canonical path**
+  (`projectPath`), not by the file name.
+- Pack actions only appear in that project.
+- They are **read-only**: edit the JSON, not the UI.
+- The project actions dialog lets you enable/disable the pack and reload packs.
+- A pack can contain one or more actions.
+- Global actions are still created and edited in **Settings → Actions**.
+
+If a pack has invalid JSON or points to a missing path, the error is shown and
+no destructive changes are applied.
+
+The formal contract is in
+[`docs/action-pack.schema.json`](./docs/action-pack.schema.json).
 
 ## Requirements
 

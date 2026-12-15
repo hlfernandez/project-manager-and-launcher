@@ -22,6 +22,10 @@ export interface ActionView {
   sortOrder: number;
   sessionMode: "none" | "latest_session";
   shortcut: string | null;
+  source: "builtin" | "custom" | "project-pack";
+  projectId: number | null;
+  packId: string | null;
+  packName: string | null;
   visible: boolean;
   requiredUrlKeys: string[];
   available: boolean;
@@ -49,6 +53,16 @@ export interface ProjectUrl {
   url: string;
 }
 
+export interface ProjectActionPack {
+  id: string;
+  name: string;
+  version: string | null;
+  path: string;
+  enabled: boolean;
+  error: string | null;
+  actionCount: number;
+}
+
 export interface Project {
   id: number;
   path: string;
@@ -68,6 +82,7 @@ export interface Project {
   openCount: number;
   git: GitSummary | null;
   actions: ActionView[];
+  packs: ProjectActionPack[];
 }
 
 export interface LaunchResult {

@@ -173,6 +173,7 @@ mod tests {
                 error: None,
             }),
             actions: Vec::new(),
+            packs: Vec::new(),
         }
     }
 
@@ -249,6 +250,10 @@ mod tests {
             sort_order: 0,
             session_mode: "none".to_string(),
             shortcut: None,
+            source: "custom".to_string(),
+            project_id: None,
+            pack_id: None,
+            pack_name: None,
         };
         let environment = EnvironmentInfo {
             shell: "/bin/bash".to_string(),
@@ -319,6 +324,10 @@ fi
             sort_order: 0,
             session_mode: "latest_session".to_string(),
             shortcut: None,
+            source: "custom".to_string(),
+            project_id: None,
+            pack_id: None,
+            pack_name: None,
         };
         let mut commands = BTreeMap::new();
         commands.insert(

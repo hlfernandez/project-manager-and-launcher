@@ -34,6 +34,9 @@ export const api = {
   upsertAction: (input: ActionInput) => invoke<ActionView[]>("upsert_action", { input }),
   deleteAction: (slug: string) => invoke<ActionView[]>("delete_action", { slug }),
   resetAction: (slug: string) => invoke<ActionView[]>("reset_action", { slug }),
+  reloadProjectActionPacks: () => invoke<string[]>("reload_project_action_packs"),
+  setProjectActionPackEnabled: (packId: string, enabled: boolean) =>
+    invoke<Project>("set_project_action_pack_enabled", { packId, enabled }),
   launchProject: (projectId: number, actionSlug: string) =>
     invoke<LaunchResult>("launch_project", { projectId, actionSlug }),
   scanRoots: (roots: string[] | null, maxDepth: number | null) =>

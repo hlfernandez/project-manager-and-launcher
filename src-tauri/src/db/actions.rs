@@ -4,6 +4,14 @@ use crate::error::AppError;
 use crate::models::{ActionInput, ActionRow, ActionSettingsInput, ActionView, EnvironmentInfo};
 use crate::services::placeholders;
 
+const SELECT_ACTIONS: &str =
+    "SELECT a.id, a.slug, a.label, a.kind, a.argv_json, a.requires_json,
+            (a.enabled AND COALESCE(p.enabled, 1)) AS enabled,
+            a.builtin, a.sort_order, a.session_mode, a.shortcut,
+            a.source, a.project_id, a.pack_id, p.name AS pack_name
+     FROM actions a
+     LEFT JOIN project_action_packs p ON p.id = a.pack_id";
+
 fn map_row(row: &Row<'_>) -> rusqlite::Result<ActionRow> {
     let argv_json: String = row.get(4)?;
     let requires_json: String = row.get(5)?;
@@ -20,15 +28,16 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<ActionRow> {
         sort_order: row.get(8)?,
         session_mode: row.get(9)?,
         shortcut: row.get(10)?,
+        source: row.get(11)?,
+        project_id: row.get(12)?,
+        pack_id: row.get(13)?,
+        pack_name: row.get(14)?,
     })
 }
 
 pub fn list_rows(connection: &Connection) -> Result<Vec<ActionRow>, AppError> {
-    let mut statement = connection.prepare(
-        "SELECT id, slug, label, kind, argv_json, requires_json, enabled, builtin, sort_order, session_mode, shortcut
-         FROM actions
-         ORDER BY sort_order, label",
-    )?;
+    let sql = format!("{SELECT_ACTIONS} ORDER BY a.sort_order, a.label");
+    let mut statement = connection.prepare(&sql)?;
 
     let rows = statement.query_map([], map_row)?;
     let mut actions = Vec::new();
@@ -40,11 +49,8 @@ pub fn list_rows(connection: &Connection) -> Result<Vec<ActionRow>, AppError> {
 }
 
 pub fn get_row(connection: &Connection, slug: &str) -> Result<ActionRow, AppError> {
-    let mut statement = connection.prepare(
-        "SELECT id, slug, label, kind, argv_json, requires_json, enabled, builtin, sort_order, session_mode, shortcut
-         FROM actions
-         WHERE slug = ?1",
-    )?;
+    let sql = format!("{SELECT_ACTIONS} WHERE a.slug = ?1");
+    let mut statement = connection.prepare(&sql)?;
 
     statement
         .query_row([slug], map_row)
@@ -80,6 +86,10 @@ pub fn to_view(action: &ActionRow, environment: &EnvironmentInfo) -> ActionView 
         sort_order: action.sort_order,
         session_mode: action.session_mode.clone(),
         shortcut: action.shortcut.clone(),
+        source: action.source.clone(),
+        project_id: action.project_id,
+        pack_id: action.pack_id.clone(),
+        pack_name: action.pack_name.clone(),
         visible: action.enabled,
         required_url_keys: placeholders::required_url_keys(&action.argv),
         available: reasons.is_empty(),
@@ -113,6 +123,12 @@ pub fn update_preferences(
     let mut shortcuts = std::collections::HashSet::new();
 
     for preference in preferences {
+        let action = get_row(connection, &preference.slug)?;
+        if action.source == "project-pack" {
+            return Err(AppError::msg(
+                "As accións dun pack de proxecto xestiónanse desde o ficheiro",
+            ));
+        }
         if let Some(shortcut) = preference.shortcut.as_deref() {
             if !matches!(shortcut, "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9") {
                 return Err(AppError::msg("Os atallos deben ser díxitos do 1 ao 9"));
@@ -300,6 +316,12 @@ pub fn upsert_action(connection: &Connection, input: &ActionInput) -> Result<Str
     let requires_json = serde_json::to_string(&requires)?;
 
     if slug_exists(connection, &slug)? {
+        let existing = get_row(connection, &slug)?;
+        if existing.source == "project-pack" {
+            return Err(AppError::msg(
+                "As accións dun pack de proxecto xestiónanse desde o ficheiro",
+            ));
+        }
         connection.execute(
             "UPDATE actions
              SET label = ?1,
@@ -345,6 +367,11 @@ pub fn upsert_action(connection: &Connection, input: &ActionInput) -> Result<Str
 
 pub fn delete_action(connection: &Connection, slug: &str) -> Result<(), AppError> {
     let action = get_row(connection, slug)?;
+    if action.source == "project-pack" {
+        return Err(AppError::msg(
+            "As accións dun pack de proxecto xestiónanse desde o ficheiro",
+        ));
+    }
     if action.builtin {
         return Err(AppError::msg("As accións integradas non se poden borrar"));
     }
@@ -468,6 +495,10 @@ mod tests {
             sort_order: 0,
             session_mode: "none".to_string(),
             shortcut: None,
+            source: "custom".to_string(),
+            project_id: None,
+            pack_id: None,
+            pack_name: None,
         };
         let environment = EnvironmentInfo {
             shell: "/bin/bash".to_string(),
