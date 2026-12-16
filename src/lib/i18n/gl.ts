@@ -117,6 +117,15 @@ export const gl = {
   "detail.opened.one": "Aberto {count} vez",
   "detail.opened.other": "Aberto {count} veces",
 
+  "contextMenu.open": "Abrir",
+  "contextMenu.noDefaultAction": "Non hai ningunha acción por defecto dispoñible",
+  "contextMenu.copyPath": "Copiar ruta",
+  "contextMenu.configureActions": "Configurar accións…",
+  "contextMenu.configureUrls": "Configurar URLs…",
+  "contextMenu.deleteMetadata": "Borrar metadatos…",
+  "contextMenu.pathCopied": "Ruta copiada",
+  "contextMenu.copyFailed": "Non se puido copiar a ruta",
+
   "empty.noResults": "Non hai resultados",
   "empty.noResultsHint": "Proba con outro filtro ou limpa a busca.",
   "empty.start": "Comeza o catálogo",

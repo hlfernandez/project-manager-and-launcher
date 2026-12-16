@@ -41,6 +41,8 @@ Functional Tauri 2 + Svelte 5 + SQLite scaffold:
 - OpenCode automatically resumes the latest session for the directory, if it
   exists.
 - Svelte UI with sidebar, list, detail panel and keyboard shortcuts.
+- Custom context menu on project rows; the WebView native context menu is
+  suppressed.
 - `.deb` packaging, Docker build and local installation.
 
 The recommended flow is to **build in Docker** and **run on the host**. This way
@@ -217,13 +219,13 @@ the cache. The result is:
 src-tauri/target/release/bundle/deb/*.deb
 ```
 
-The current package name is `Project Manager_1.1.0_amd64.deb`.
+The current package name is `Project Manager_1.2.0_amd64.deb`.
 
 The script also copies the artifacts to `dist/`:
 
 ```text
 dist/project-manager
-dist/Project Manager_1.1.0_amd64.deb
+dist/Project Manager_1.2.0_amd64.deb
 ```
 
 `dist/` is ignored by git; it is for local use.

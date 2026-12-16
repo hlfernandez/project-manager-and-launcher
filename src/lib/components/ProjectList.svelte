@@ -22,6 +22,7 @@
       class="project-row"
       class:selected={project.id === selectedId}
       class:missing={!project.exists}
+      data-project-id={project.id}
       role="option"
       aria-selected={project.id === selectedId}
       onclick={() => onSelect(project.id)}

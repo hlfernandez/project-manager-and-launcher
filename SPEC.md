@@ -814,6 +814,9 @@ Se xa hai unha instancia, o plugin de instancia única recibe os args, executa a
   - gris: arquivado ou sen datos
 - Estrela de favorito.
 - “hai 2 días” para último acceso.
+- Clic dereito na fila abre un menú contextual propio: abrir coa acción por
+  defecto, copiar ruta, configurar accións, configurar URLs, arquivar e borrar
+  metadatos. O menú contextual nativo de WebKit está suprimido.
 
 ### 11.3. Detalle
 

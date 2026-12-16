@@ -10,6 +10,7 @@
   import SettingsDialog from "./lib/components/SettingsDialog.svelte";
   import ProjectActionsDialog from "./lib/components/ProjectActionsDialog.svelte";
   import ProjectUrlsDialog from "./lib/components/ProjectUrlsDialog.svelte";
+  import ProjectContextMenu from "./lib/components/ProjectContextMenu.svelte";
   import { api } from "./lib/api";
   import type { ActionInput, ActionSettingsInput, ActionView, Project, ProjectUrl } from "./lib/types";
   import { resolveDefaultAction } from "./lib/actions";
@@ -57,6 +58,7 @@
   let settingsOpen = $state(false);
   let projectActionsOpen = $state(false);
   let projectUrlsOpen = $state(false);
+  let contextMenu = $state<{ projectId: number; x: number; y: number } | null>(null);
   let loading = $state(true);
   let busy = $state(false);
   let refreshing = $state(false);
@@ -87,6 +89,11 @@
   });
 
   const selected = $derived(projects.find((project) => project.id === selectedId) ?? null);
+  const contextProject = $derived.by(() => {
+    if (!contextMenu) return null;
+    const id = contextMenu.projectId;
+    return projects.find((project) => project.id === id) ?? null;
+  });
   const availableTabs = $derived(visibleTabs(tabsConfig));
 
   async function loadPreferences(): Promise<void> {
@@ -408,7 +415,33 @@
     selectedId = filtered[next].id;
   }
 
+  function handleContextMenu(event: MouseEvent): void {
+    event.preventDefault();
+    const target = event.target instanceof Element ? event.target : null;
+    const row = target?.closest<HTMLElement>("[data-project-id]");
+    const id = row ? Number(row.dataset.projectId) : Number.NaN;
+
+    if (!Number.isFinite(id) || !projects.some((project) => project.id === id)) {
+      contextMenu = null;
+      return;
+    }
+
+    selectedId = id;
+    contextMenu = { projectId: id, x: event.clientX, y: event.clientY };
+  }
+
+  async function copyProjectPath(project: Project): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(project.path);
+      toast = t("contextMenu.pathCopied");
+    } catch {
+      error = t("contextMenu.copyFailed");
+    }
+  }
+
   function handleKey(event: KeyboardEvent): void {
+    if (contextMenu) return;
+
     const target = event.target as HTMLElement | null;
     const inField =
       target !== null &&
@@ -524,7 +557,7 @@
   });
 </script>
 
-<svelte:window onkeydown={handleKey} />
+<svelte:window onkeydown={handleKey} oncontextmenu={handleContextMenu} />
 
 <div class="app-shell">
   <header class="toolbar">
@@ -681,6 +714,22 @@
       project={selected}
       onSave={saveProjectUrls}
       onClose={() => (projectUrlsOpen = false)}
+    />
+  {/if}
+
+  {#if contextMenu && contextProject}
+    <ProjectContextMenu
+      project={contextProject}
+      x={contextMenu.x}
+      y={contextMenu.y}
+      defaultActionSlug={defaultActionSlug}
+      onOpenDefault={() => launchDefault(contextProject)}
+      onCopyPath={() => void copyProjectPath(contextProject)}
+      onConfigureActions={() => (projectActionsOpen = true)}
+      onConfigureUrls={() => (projectUrlsOpen = true)}
+      onArchive={() => void archiveCurrent()}
+      onDelete={() => void deleteCurrent()}
+      onClose={() => (contextMenu = null)}
     />
   {/if}
 

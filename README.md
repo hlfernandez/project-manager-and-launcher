@@ -41,6 +41,8 @@ Scaffold funcional de Tauri 2 + Svelte 5 + SQLite:
 - Lanzador con `argv` arrays, detección de terminal e `PATH` do shell de login.
 - OpenCode retoma automaticamente a última sesión do directorio, se existe.
 - UI Svelte con barra lateral, lista, detalle e atallos de teclado.
+- Menú contextual propio nas filas de proxecto; o menú nativo do WebView está
+  suprimido.
 - Empaquetado `.deb`, build con Docker e instalación local.
 
 O fluxo recomendado é **compilar en Docker** e **executar no host**. Así a app
@@ -217,13 +219,13 @@ caché. O resultado é:
 src-tauri/target/release/bundle/deb/*.deb
 ```
 
-O nome actual do paquete é `Project Manager_1.1.0_amd64.deb`.
+O nome actual do paquete é `Project Manager_1.2.0_amd64.deb`.
 
 O script tamén copia os artefactos a `dist/`:
 
 ```text
 dist/project-manager
-dist/Project Manager_1.1.0_amd64.deb
+dist/Project Manager_1.2.0_amd64.deb
 ```
 
 O `dist/` está ignorado por git; é para uso local.

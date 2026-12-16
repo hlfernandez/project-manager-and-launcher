@@ -119,6 +119,15 @@ export const en: Record<MessageKey, string> = {
   "detail.opened.one": "Opened {count} time",
   "detail.opened.other": "Opened {count} times",
 
+  "contextMenu.open": "Open",
+  "contextMenu.noDefaultAction": "No default action is available",
+  "contextMenu.copyPath": "Copy path",
+  "contextMenu.configureActions": "Configure actions…",
+  "contextMenu.configureUrls": "Configure URLs…",
+  "contextMenu.deleteMetadata": "Delete metadata…",
+  "contextMenu.pathCopied": "Path copied",
+  "contextMenu.copyFailed": "Could not copy path",
+
   "empty.noResults": "No results",
   "empty.noResultsHint": "Try another filter or clear the search.",
   "empty.start": "Start your catalog",
