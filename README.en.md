@@ -50,7 +50,8 @@ the app uses the system's VS Code, Dolphin, Konsole and OpenCode.
 
 ## Settings, language and theme
 
-The ⚙ button in the sidebar (or `Ctrl+,`) opens the **Settings** dialog:
+The ⚙ button in the top toolbar (or `Ctrl+,`) opens **Settings** full-window,
+with a side navigation for its sections:
 
 - **General**:
   - Language **Galego**, **English** or **System**. Galician is used by
@@ -219,13 +220,13 @@ the cache. The result is:
 src-tauri/target/release/bundle/deb/*.deb
 ```
 
-The current package name is `Project Manager_1.2.0_amd64.deb`.
+The current package name is `Project Manager_1.3.0_amd64.deb`.
 
 The script also copies the artifacts to `dist/`:
 
 ```text
 dist/project-manager
-dist/Project Manager_1.2.0_amd64.deb
+dist/Project Manager_1.3.0_amd64.deb
 ```
 
 `dist/` is ignored by git; it is for local use.

@@ -15,6 +15,8 @@ export const en: Record<MessageKey, string> = {
   "toolbar.scanTitle": "Scan the configured roots",
   "toolbar.add": "+ Add",
   "toolbar.addTitle": "Add folder (Ctrl+N)",
+  "toolbar.settingsTitle": "Settings (Ctrl+,)",
+  "toolbar.settingsLabel": "Open settings",
 
   "list.aria": "Project list",
   "list.loading": "Loading",
@@ -57,8 +59,6 @@ export const en: Record<MessageKey, string> = {
   "dialog.addProject": "Add project",
 
   "sidebar.catalog": "Catalog",
-  "sidebar.settingsTitle": "Settings (Ctrl+,)",
-  "sidebar.settingsLabel": "Open settings",
   "sidebar.filters": "Filters",
   "sidebar.tagsTooltip": "Tags: {tags}",
   "sidebar.shortcuts": "Shortcuts",
@@ -137,7 +137,11 @@ export const en: Record<MessageKey, string> = {
   "empty.scan": "Scan ~/opt/git",
 
   "settings.title": "Settings",
+  "settings.back": "Back",
+  "settings.navLabel": "Settings sections",
   "settings.general": "General",
+  "settings.catalog": "Catalog",
+  "settings.editorPlaceholder": "Select an action to edit it or create a new one.",
   "settings.language": "Language",
   "settings.language.gl": "Galego",
   "settings.language.en": "English",

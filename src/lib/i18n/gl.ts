@@ -13,6 +13,8 @@ export const gl = {
   "toolbar.scanTitle": "Escanear as raíces configuradas",
   "toolbar.add": "+ Engadir",
   "toolbar.addTitle": "Engadir carpeta (Ctrl+N)",
+  "toolbar.settingsTitle": "Axustes (Ctrl+,)",
+  "toolbar.settingsLabel": "Abrir axustes",
 
   "list.aria": "Lista de proxectos",
   "list.loading": "Cargando",
@@ -55,8 +57,6 @@ export const gl = {
   "dialog.addProject": "Engadir proxecto",
 
   "sidebar.catalog": "Catálogo",
-  "sidebar.settingsTitle": "Axustes (Ctrl+,)",
-  "sidebar.settingsLabel": "Abrir axustes",
   "sidebar.filters": "Filtros",
   "sidebar.tagsTooltip": "Tags: {tags}",
   "sidebar.shortcuts": "Atallos",
@@ -135,7 +135,11 @@ export const gl = {
   "empty.scan": "Escanear ~/opt/git",
 
   "settings.title": "Axustes",
+  "settings.back": "Volver",
+  "settings.navLabel": "Seccións de axustes",
   "settings.general": "Xeral",
+  "settings.catalog": "Catálogo",
+  "settings.editorPlaceholder": "Selecciona unha acción para editala ou crea unha nova.",
   "settings.language": "Idioma",
   "settings.language.gl": "Galego",
   "settings.language.en": "English",

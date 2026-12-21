@@ -50,7 +50,8 @@ usa o VS Code, Dolphin, Konsole e OpenCode do sistema.
 
 ## Axustes, idioma e tema
 
-O botón ⚙ da barra lateral (ou `Ctrl+,`) abre o diálogo **Axustes**:
+O botón ⚙ da barra superior (ou `Ctrl+,`) abre **Axustes** a tamaño completo
+da aplicación, cunha navegación lateral por seccións:
 
 - **Xeral**:
   - Idioma **Galego**, **English** ou **Sistema**. Por defecto emprégase o
@@ -219,13 +220,13 @@ caché. O resultado é:
 src-tauri/target/release/bundle/deb/*.deb
 ```
 
-O nome actual do paquete é `Project Manager_1.2.0_amd64.deb`.
+O nome actual do paquete é `Project Manager_1.3.0_amd64.deb`.
 
 O script tamén copia os artefactos a `dist/`:
 
 ```text
 dist/project-manager
-dist/Project Manager_1.2.0_amd64.deb
+dist/Project Manager_1.3.0_amd64.deb
 ```
 
 O `dist/` está ignorado por git; é para uso local.

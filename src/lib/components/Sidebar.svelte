@@ -8,10 +8,9 @@
     filter: string;
     tabs: TabsConfig;
     onFilter: (filter: string) => void;
-    onOpenSettings: () => void;
   }
 
-  let { projects, filter, tabs, onFilter, onOpenSettings }: Props = $props();
+  let { projects, filter, tabs, onFilter }: Props = $props();
 
   const items = $derived(
     visibleTabs(tabs).map((tab) => ({
@@ -27,14 +26,6 @@
 <aside class="sidebar">
   <div class="sidebar-head">
     <div class="sidebar-title">{t("sidebar.catalog")}</div>
-    <button
-      class="icon-button sidebar-settings"
-      onclick={onOpenSettings}
-      title={t("sidebar.settingsTitle")}
-      aria-label={t("sidebar.settingsLabel")}
-    >
-      ⚙
-    </button>
   </div>
   <nav class="sidebar-nav" aria-label={t("sidebar.filters")}>
     {#each items as item (item.id)}

@@ -7,7 +7,7 @@
   import ProjectList from "./lib/components/ProjectList.svelte";
   import DetailPanel from "./lib/components/DetailPanel.svelte";
   import EmptyState from "./lib/components/EmptyState.svelte";
-  import SettingsDialog from "./lib/components/SettingsDialog.svelte";
+  import SettingsView from "./lib/components/SettingsView.svelte";
   import ProjectActionsDialog from "./lib/components/ProjectActionsDialog.svelte";
   import ProjectUrlsDialog from "./lib/components/ProjectUrlsDialog.svelte";
   import ProjectContextMenu from "./lib/components/ProjectContextMenu.svelte";
@@ -65,6 +65,11 @@
   let error = $state<string | null>(null);
   let toast = $state<string | null>(null);
   let searchEl: HTMLInputElement | undefined = $state();
+
+  function openSettings(): void {
+    contextMenu = null;
+    settingsOpen = true;
+  }
 
   const filtered = $derived.by(() => {
     let list = projects.filter((project) => matchesTab(project, filter, tabsConfig));
@@ -470,7 +475,7 @@
     }
     if ((event.ctrlKey || event.metaKey) && event.key === ",") {
       event.preventDefault();
-      settingsOpen = true;
+      openSettings();
       return;
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === "f") {
@@ -560,6 +565,22 @@
 <svelte:window onkeydown={handleKey} oncontextmenu={handleContextMenu} />
 
 <div class="app-shell">
+  {#if settingsOpen}
+    <SettingsView
+      config={tabsConfig}
+      locale={currentLocalePreference()}
+      theme={currentThemePreference()}
+      version={appVersion}
+      {actions}
+      defaultAction={defaultActionSlug ?? ""}
+      {projects}
+      onSaveAction={saveActionDefinition}
+      onDeleteAction={deleteActionDefinition}
+      onResetAction={resetActionDefinition}
+      onSave={saveSettings}
+      onClose={() => (settingsOpen = false)}
+    />
+  {:else}
   <header class="toolbar">
     <div class="search-box">
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -601,6 +622,14 @@
       >
         {t("toolbar.add")}
       </button>
+      <button
+        class="icon-button toolbar-settings"
+        onclick={openSettings}
+        title={t("toolbar.settingsTitle")}
+        aria-label={t("toolbar.settingsLabel")}
+      >
+        ⚙
+      </button>
     </div>
   </header>
 
@@ -610,7 +639,6 @@
       {filter}
       tabs={tabsConfig}
       onFilter={(next) => (filter = next)}
-      onOpenSettings={() => (settingsOpen = true)}
     />
 
     <main class="list-pane" aria-label={t("list.aria")}>
@@ -677,29 +705,13 @@
       <span class="status-version">v{appVersion}</span>
     {/if}
   </footer>
+  {/if}
 
   {#if toast}
     <div class="toast" role="status">{toast}</div>
   {/if}
 
-  {#if settingsOpen}
-    <SettingsDialog
-      config={tabsConfig}
-      locale={currentLocalePreference()}
-      theme={currentThemePreference()}
-      version={appVersion}
-      {actions}
-      defaultAction={defaultActionSlug ?? ""}
-      {projects}
-      onSaveAction={saveActionDefinition}
-      onDeleteAction={deleteActionDefinition}
-      onResetAction={resetActionDefinition}
-      onSave={saveSettings}
-      onClose={() => (settingsOpen = false)}
-    />
-  {/if}
-
-  {#if projectActionsOpen && selected}
+  {#if !settingsOpen && projectActionsOpen && selected}
     <ProjectActionsDialog
       project={selected}
       onSave={saveProjectActions}
@@ -709,7 +721,7 @@
     />
   {/if}
 
-  {#if projectUrlsOpen && selected}
+  {#if !settingsOpen && projectUrlsOpen && selected}
     <ProjectUrlsDialog
       project={selected}
       onSave={saveProjectUrls}
@@ -717,7 +729,7 @@
     />
   {/if}
 
-  {#if contextMenu && contextProject}
+  {#if !settingsOpen && contextMenu && contextProject}
     <ProjectContextMenu
       project={contextProject}
       x={contextMenu.x}

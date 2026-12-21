@@ -172,7 +172,10 @@ project-manager/
 │       │   ├── ActionMenu.svelte
 │       │   ├── CommandPalette.svelte
 │       │   ├── ScanDialog.svelte
-│       │   ├── SettingsDialog.svelte
+│       │   ├── SettingsView.svelte
+│       │   ├── SettingsGeneralSection.svelte
+│       │   ├── SettingsActionsSection.svelte
+│       │   ├── SettingsCatalogSection.svelte
 │       │   ├── EmptyState.svelte
 │       │   └── Toast.svelte
 │       ├── stores/
@@ -921,8 +924,11 @@ Búsqueda fuzzy sobre etiquetas e alias.
 
 ### 11.10. Axustes, idioma, tema, accións e pestanas
 
-O botón ⚙ do título «Catálogo» abre o diálogo **Axustes**. Tamén se abre con
-`Ctrl+,`; `Esc` ou o botón «Cancelar» péchano sen gardar.
+O botón ⚙ da barra superior, despois das accións, abre **Axustes** a tamaño
+completo da aplicación. A vista ten navegación lateral por seccións (**Xeral**,
+**Accións** e **Catálogo**) e só o contido da sección activa fai scroll.
+Tamén se abre con `Ctrl+,`; `Esc`, a frecha de volver ou o botón «Cancelar»
+péchano sen gardar.
 
 **Xeral**
 
