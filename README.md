@@ -174,6 +174,19 @@ erro e non se aplican cambios destrutivos.
 O contrato formal está en
 [`docs/action-pack.schema.json`](./docs/action-pack.schema.json).
 
+## Raíces de escaneo
+
+En **Axustes → Escaneo** pódense configurar as carpetas que se percorren ao
+premer **Escanear**:
+
+- activar ou desactivar cada raíz;
+- escoller a profundidade máxima (`1..6`);
+- engadir carpetas co selector de directorios;
+- quitar raíces.
+
+No primeiro arranque engádese automaticamente `~/opt/git` se existe. Quitar
+unha raíz non borra os proxectos xa engadidos.
+
 ## Versión
 
 A versión aparece en **Axustes → Xeral** e na barra de estado. Desde terminal:

@@ -129,6 +129,25 @@ pub struct ScanSummary {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ScanRootView {
+    pub id: i64,
+    pub path: String,
+    pub display_path: String,
+    pub max_depth: i64,
+    pub enabled: bool,
+    pub last_scan_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanRootInput {
+    pub path: String,
+    pub max_depth: i64,
+    pub enabled: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct EnvironmentInfo {
     pub shell: String,
     pub login_path: String,

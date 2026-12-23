@@ -441,7 +441,7 @@ is:missing               ruta inexistente
 ### 8.1. Fluxo
 
 1. O usuario engade unha carpeta raíz (`~/opt/git`, por exemplo) ou un proxecto individual.
-2. O escaneo execútase en background cun límite de profundidade (por defecto 3).
+2. As raíces configúranse en **Axustes → Escaneo** (activar/desactivar, profundidade `1..6`). O escaneo execútase en background usando a profundidade de cada raíz.
 3. Créanse ou actualízanse os proxectos atopados.
 4. Nunca se sobrescriben campos de usuario: `name`, `notes`, `favorite`, `archived`, tags, `default_action_slug`.
 5. Actualízase `last_seen_at`.
@@ -963,6 +963,11 @@ péchano sen gardar.
   - accións de só lectura con etiqueta do pack;
   - checkbox para activar/desactivar o pack;
   - botón **Recargar packs** con erros visibles.
+- **Escaneo**:
+  - lista de raíces con checkbox, ruta, profundidade `1..6` e botón para quitar;
+  - botón **Engadir raíz** co selector de carpetas;
+  - por defecto só se sementa `~/opt/git` unha vez (`scan_roots_seeded`);
+  - quitar unha raíz non borra os proxectos xa engadidos.
 
 **Pestanas fixas**
 
@@ -1033,7 +1038,9 @@ créanse ao gardar a primeira vez.
 | `reload_project_action_packs` | `()` | `String[]` |
 | `set_project_action_pack_enabled` | `pack_id, enabled` | `ProjectView` |
 | `launch_project` | `id, action_slug` | `LaunchResult` |
-| `scan_roots` | `root_ids?: i64[]` | `ScanSummary` |
+| `scan_roots` | `roots?: String[], max_depth?: usize` | `ScanSummary` |
+| `list_scan_roots` | `()` | `ScanRootView[]` |
+| `set_scan_roots` | `roots: ScanRootInput[]` | `ScanRootView[]` |
 | `refresh_projects` | `()` | `ProjectView[]` |
 | `cancel_scan` | `()` | `()` |
 | `get_settings` | `()` | `SettingsView` |

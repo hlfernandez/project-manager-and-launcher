@@ -2,9 +2,15 @@ use tauri::State;
 
 use crate::db;
 use crate::error::AppError;
-use crate::models::ScanSummary;
+use crate::models::{ScanRootInput, ScanRootView, ScanSummary};
 use crate::services::scanner;
 use crate::state::AppState;
+
+struct ScanTarget {
+    id: Option<i64>,
+    path: String,
+    max_depth: usize,
+}
 
 #[tauri::command]
 pub fn scan_roots(
@@ -12,17 +18,28 @@ pub fn scan_roots(
     roots: Option<Vec<String>>,
     max_depth: Option<usize>,
 ) -> Result<ScanSummary, AppError> {
-    let root_list: Vec<String> = if let Some(roots) = roots.filter(|values| !values.is_empty()) {
+    let targets: Vec<ScanTarget> = if let Some(roots) = roots.filter(|values| !values.is_empty()) {
+        let depth = max_depth.unwrap_or(3).clamp(1, 6);
         roots
+            .into_iter()
+            .map(|path| ScanTarget {
+                id: None,
+                path,
+                max_depth: depth,
+            })
+            .collect()
     } else {
         let connection = db::lock(&state.db)?;
         db::scan_roots::list_enabled(&connection)?
             .into_iter()
-            .map(|path| path.to_string_lossy().to_string())
+            .map(|root| ScanTarget {
+                id: Some(root.id),
+                path: root.path,
+                max_depth: root.max_depth.clamp(1, 6) as usize,
+            })
             .collect()
     };
 
-    let max_depth = max_depth.unwrap_or(3);
     let mut summary = ScanSummary {
         found: 0,
         updated: 0,
@@ -30,16 +47,16 @@ pub fn scan_roots(
         errors: Vec::new(),
     };
 
-    for root in root_list {
-        let root_path = match std::fs::canonicalize(&root) {
+    for target in targets {
+        let root_path = match std::fs::canonicalize(&target.path) {
             Ok(path) => path,
             Err(error) => {
-                summary.errors.push(format!("{root}: {error}"));
+                summary.errors.push(format!("{}: {error}", target.path));
                 continue;
             }
         };
 
-        let (found, skipped, errors) = scanner::scan(&root_path, max_depth);
+        let (found, skipped, errors) = scanner::scan(&root_path, target.max_depth);
         summary.skipped += skipped;
         summary.errors.extend(errors);
 
@@ -84,7 +101,28 @@ pub fn scan_roots(
                 db::projects::clear_git(&connection, id)?;
             }
         }
+
+        if let Some(id) = target.id {
+            let connection = db::lock(&state.db)?;
+            db::scan_roots::touch_scanned(&connection, id)?;
+        }
     }
 
     Ok(summary)
+}
+
+#[tauri::command]
+pub fn list_scan_roots(state: State<'_, AppState>) -> Result<Vec<ScanRootView>, AppError> {
+    let connection = db::lock(&state.db)?;
+    db::scan_roots::list(&connection)
+}
+
+#[tauri::command]
+pub fn set_scan_roots(
+    state: State<'_, AppState>,
+    roots: Vec<ScanRootInput>,
+) -> Result<Vec<ScanRootView>, AppError> {
+    let connection = db::lock(&state.db)?;
+    db::scan_roots::set_all(&connection, &roots)?;
+    db::scan_roots::list(&connection)
 }

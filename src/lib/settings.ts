@@ -1,4 +1,4 @@
-import type { ActionView } from "./types";
+import type { ActionView, ScanRootView } from "./types";
 
 export type ActionDraft = {
   slug: string;
@@ -23,6 +23,22 @@ export type ActionEditor = {
   requiresText: string;
   sessionMode: "none" | "latest_session";
 };
+
+export type ScanRootDraft = {
+  path: string;
+  displayPath: string;
+  maxDepth: number;
+  enabled: boolean;
+};
+
+export function toScanRootDraft(root: ScanRootView): ScanRootDraft {
+  return {
+    path: root.path,
+    displayPath: root.displayPath,
+    maxDepth: root.maxDepth,
+    enabled: root.enabled,
+  };
+}
 
 export function toActionDraft(action: ActionView): ActionDraft {
   return {

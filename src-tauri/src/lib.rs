@@ -37,9 +37,7 @@ pub fn run() {
                 let conn = db::lock(&database)?;
                 if let Some(base) = BaseDirs::new() {
                     let default_root = base.home_dir().join("opt/git");
-                    if default_root.is_dir() {
-                        db::scan_roots::ensure_default(&conn, &default_root)?;
-                    }
+                    db::scan_roots::ensure_default(&conn, &default_root)?;
                 }
 
                 match services::action_packs::reload(&conn, &paths.config_dir) {
@@ -83,6 +81,8 @@ pub fn run() {
             commands::action_packs::set_project_action_pack_enabled,
             commands::launch::launch_project,
             commands::scan::scan_roots,
+            commands::scan::list_scan_roots,
+            commands::scan::set_scan_roots,
             commands::settings::get_settings,
             commands::settings::update_setting,
             commands::settings::get_environment,

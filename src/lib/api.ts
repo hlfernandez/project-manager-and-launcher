@@ -7,6 +7,8 @@ import type {
   LaunchResult,
   Project,
   ProjectUrl,
+  ScanRootInput,
+  ScanRootView,
   ScanSummary,
   UpdateProjectInput,
 } from "./types";
@@ -41,6 +43,9 @@ export const api = {
     invoke<LaunchResult>("launch_project", { projectId, actionSlug }),
   scanRoots: (roots: string[] | null, maxDepth: number | null) =>
     invoke<ScanSummary>("scan_roots", { roots, maxDepth }),
+  listScanRoots: () => invoke<ScanRootView[]>("list_scan_roots"),
+  setScanRoots: (roots: ScanRootInput[]) =>
+    invoke<ScanRootView[]>("set_scan_roots", { roots }),
   getSettings: () => invoke<Record<string, string>>("get_settings"),
   updateSetting: (key: string, value: string) =>
     invoke<Record<string, string>>("update_setting", { key, value }),

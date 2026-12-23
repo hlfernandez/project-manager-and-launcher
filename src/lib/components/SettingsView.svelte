@@ -1,13 +1,26 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import type { ActionInput, ActionSettingsInput, ActionView, Project } from "../types";
+  import type {
+    ActionInput,
+    ActionSettingsInput,
+    ActionView,
+    Project,
+    ScanRootInput,
+    ScanRootView,
+  } from "../types";
   import { t, type LocalePreference } from "../i18n/index.svelte";
   import type { ThemePreference } from "../theme.svelte";
   import type { CustomTab, FixedTabId, TabsConfig } from "../tabs";
-  import { toActionDraft, type ActionDraft } from "../settings";
+  import {
+    toActionDraft,
+    toScanRootDraft,
+    type ActionDraft,
+    type ScanRootDraft,
+  } from "../settings";
   import SettingsGeneralSection from "./SettingsGeneralSection.svelte";
   import SettingsActionsSection from "./SettingsActionsSection.svelte";
   import SettingsCatalogSection from "./SettingsCatalogSection.svelte";
+  import SettingsScanRootsSection from "./SettingsScanRootsSection.svelte";
 
   interface Props {
     config: TabsConfig;
@@ -17,6 +30,7 @@
     actions: ActionView[];
     defaultAction: string;
     projects: Project[];
+    scanRoots: ScanRootView[];
     onSaveAction: (input: ActionInput) => Promise<ActionView[]>;
     onDeleteAction: (slug: string) => Promise<ActionView[]>;
     onResetAction: (slug: string) => Promise<ActionView[]>;
@@ -26,6 +40,7 @@
       tabs: TabsConfig;
       actions: ActionSettingsInput[];
       defaultAction: string;
+      scanRoots: ScanRootInput[];
     }) => Promise<boolean>;
     onClose: () => void;
   }
@@ -38,6 +53,7 @@
     actions,
     defaultAction,
     projects,
+    scanRoots,
     onSaveAction,
     onDeleteAction,
     onResetAction,
@@ -45,12 +61,13 @@
     onClose,
   }: Props = $props();
 
-  type SectionId = "general" | "actions" | "catalog";
+  type SectionId = "general" | "actions" | "catalog" | "scan";
 
   const sections: { id: SectionId; labelKey: Parameters<typeof t>[0] }[] = [
     { id: "general", labelKey: "settings.general" },
     { id: "actions", labelKey: "settings.actions" },
     { id: "catalog", labelKey: "settings.catalog" },
+    { id: "scan", labelKey: "settings.scan" },
   ];
 
   let section = $state<SectionId>("general");
@@ -63,6 +80,9 @@
   let themeChoice = $state<ThemePreference>(untrack(() => theme));
   let defaultActionChoice = $state(untrack(() => defaultAction));
   let actionDrafts = $state<ActionDraft[]>(untrack(() => actions.map(toActionDraft)));
+  let scanRootsDraft = $state<ScanRootDraft[]>(
+    untrack(() => scanRoots.map(toScanRootDraft)),
+  );
   let editingId = $state<string | null>(null);
   let validationError = $state<string | null>(null);
   let saving = $state(false);
@@ -98,6 +118,16 @@
     const nextDefault = defaultIsEnabled ? defaultActionChoice : "";
     defaultActionChoice = nextDefault;
 
+    const rootPaths = new Set<string>();
+    for (const root of scanRootsDraft) {
+      if (rootPaths.has(root.path)) {
+        validationError = t("settings.scanRootDuplicate");
+        section = "scan";
+        return;
+      }
+      rootPaths.add(root.path);
+    }
+
     saving = true;
     try {
       await onSave({
@@ -110,6 +140,11 @@
           shortcut: draft.enabled ? draft.shortcut || null : null,
         })),
         defaultAction: nextDefault,
+        scanRoots: scanRootsDraft.map((root) => ({
+          path: root.path,
+          maxDepth: Math.min(6, Math.max(1, root.maxDepth)),
+          enabled: root.enabled,
+        })),
       });
     } finally {
       saving = false;
@@ -156,7 +191,7 @@
           {onDeleteAction}
           {onResetAction}
         />
-      {:else}
+      {:else if section === "catalog"}
         <SettingsCatalogSection
           bind:hidden
           bind:order
@@ -164,6 +199,8 @@
           bind:editingId
           {projects}
         />
+      {:else}
+        <SettingsScanRootsSection bind:scanRoots={scanRootsDraft} />
       {/if}
     </div>
   </div>

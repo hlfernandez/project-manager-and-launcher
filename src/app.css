@@ -1400,6 +1400,47 @@ textarea {
   margin-top: 12px;
 }
 
+.scan-root-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scan-root-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.scan-root-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scan-root-depth {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.scan-root-depth select {
+  width: auto;
+  min-width: 64px;
+  padding: 4px 6px;
+}
+
 .settings-default-action {
   margin-bottom: 12px;
 }

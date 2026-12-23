@@ -12,7 +12,15 @@
   import ProjectUrlsDialog from "./lib/components/ProjectUrlsDialog.svelte";
   import ProjectContextMenu from "./lib/components/ProjectContextMenu.svelte";
   import { api } from "./lib/api";
-  import type { ActionInput, ActionSettingsInput, ActionView, Project, ProjectUrl } from "./lib/types";
+  import type {
+    ActionInput,
+    ActionSettingsInput,
+    ActionView,
+    Project,
+    ProjectUrl,
+    ScanRootInput,
+    ScanRootView,
+  } from "./lib/types";
   import { resolveDefaultAction } from "./lib/actions";
   import { errorMessage, normalize } from "./lib/utils";
   import {
@@ -49,6 +57,7 @@
 
   let projects = $state<Project[]>([]);
   let actions = $state<ActionView[]>([]);
+  let scanRoots = $state<ScanRootView[]>([]);
   let selectedId = $state<number | null>(null);
   let query = $state("");
   let filter = $state("all");
@@ -66,8 +75,9 @@
   let toast = $state<string | null>(null);
   let searchEl: HTMLInputElement | undefined = $state();
 
-  function openSettings(): void {
+  async function openSettings(): Promise<void> {
     contextMenu = null;
+    await loadScanRoots();
     settingsOpen = true;
   }
 
@@ -113,12 +123,21 @@
     }
   }
 
+  async function loadScanRoots(): Promise<void> {
+    try {
+      scanRoots = await api.listScanRoots();
+    } catch (err) {
+      error = errorMessage(err);
+    }
+  }
+
   async function saveSettings(payload: {
     locale: LocalePreference;
     theme: ThemePreference;
     tabs: TabsConfig;
     actions: ActionSettingsInput[];
     defaultAction: string;
+    scanRoots: ScanRootInput[];
   }): Promise<boolean> {
     const clean = normalizeTabsConfig(payload.tabs);
     try {
@@ -129,10 +148,12 @@
         default_action: payload.defaultAction,
       };
       await api.updateActionSettings(payload.actions);
+      const savedRoots = await api.setScanRoots(payload.scanRoots);
       await Promise.all(
         Object.entries(values).map(([key, value]) => api.updateSetting(key, value)),
       );
       tabsConfig = clean;
+      scanRoots = savedRoots;
       applyLocale(payload.locale);
       applyTheme(payload.theme);
       defaultActionSlug = payload.defaultAction || null;
@@ -242,10 +263,15 @@
   }
 
   async function scan(): Promise<void> {
+    if (!scanRoots.some((root) => root.enabled)) {
+      error = t("error.noScanRoots");
+      return;
+    }
     busy = true;
     try {
-      const summary = await api.scanRoots(null, 3);
+      const summary = await api.scanRoots(null, null);
       await load();
+      await loadScanRoots();
       toast = t("toast.scanFinished", {
         found: summary.found,
         updated: summary.updated,
@@ -475,7 +501,7 @@
     }
     if ((event.ctrlKey || event.metaKey) && event.key === ",") {
       event.preventDefault();
-      openSettings();
+      void openSettings();
       return;
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === "f") {
@@ -528,6 +554,7 @@
 
   onMount(() => {
     void loadPreferences();
+    void loadScanRoots();
     void getVersion()
       .then((version) => {
         appVersion = version;
@@ -574,6 +601,7 @@
       {actions}
       defaultAction={defaultActionSlug ?? ""}
       {projects}
+      {scanRoots}
       onSaveAction={saveActionDefinition}
       onDeleteAction={deleteActionDefinition}
       onResetAction={resetActionDefinition}
@@ -624,7 +652,7 @@
       </button>
       <button
         class="icon-button toolbar-settings"
-        onclick={openSettings}
+        onclick={() => void openSettings()}
         title={t("toolbar.settingsTitle")}
         aria-label={t("toolbar.settingsLabel")}
       >

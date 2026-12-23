@@ -98,6 +98,21 @@ export interface ScanSummary {
   errors: string[];
 }
 
+export interface ScanRootView {
+  id: number;
+  path: string;
+  displayPath: string;
+  maxDepth: number;
+  enabled: boolean;
+  lastScanAt: string | null;
+}
+
+export interface ScanRootInput {
+  path: string;
+  maxDepth: number;
+  enabled: boolean;
+}
+
 export interface EnvironmentInfo {
   shell: string;
   loginPath: string;

@@ -172,6 +172,19 @@ no destructive changes are applied.
 The formal contract is in
 [`docs/action-pack.schema.json`](./docs/action-pack.schema.json).
 
+## Scan roots
+
+In **Settings → Scanning** you can configure the folders traversed when you
+press **Scan**:
+
+- enable or disable each root;
+- choose the maximum depth (`1..6`);
+- add folders with the directory picker;
+- remove roots.
+
+On first startup `~/opt/git` is added automatically if it exists. Removing a
+root does not delete already added projects.
+
 ## Version
 
 The version is shown in **Settings → General** and in the status bar. From a
